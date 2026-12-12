@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마이카로그 법인 차량</title>
+<meta name="claude:search" content="법인 차량 관리 앱 마이카로그의 동작하는 모바일 화면입니다. 운전자는 회사 차량을 시간대별로 배차 예약하고 운행일지와 정비를 기록하며, 관리자는 배차 현황, 정비가 필요한 차량, 차량별 업무사용비율 리포트를 봅니다. 서버 API와 같은 규칙으로 동작하는 시연 모드가 있습니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* VOICE: 회사 업무용, 차분하고 또렷하게. IDEA: 출시된 사내 차량 관리 앱 화면 그대로.
+   PICTURE: 앱 자체, 배차 타임라인이 중심. COLOUR: 흰 바탕, 파랑 #2E5BD8, 신호등 세 색, 예약 블록은 남색.
+   TYPE: Noto Sans KR 4단계. LAYOUT: 상단 바, 스크롤 본문, 하단 탭, 넓은 화면은 가운데 480px. */
+:root{color-scheme:light dark;--bg:light-dark(#F4F6FA,#101217);--card:light-dark(#FFFFFF,#1A1D24);--ink:light-dark(#161B2E,#ECEEF2);--mute:light-dark(#5B6270,#9AA1AE);--line:light-dark(#E3E6EC,#2A2E38);--pri:light-dark(#2E5BD8,#6F93F0);--priInk:#FFFFFF;--tint:light-dark(#E9EFFC,#1C2740);--tintInk:light-dark(#2147B3,#A9C0FA);--redBg:light-dark(#FDE4E4,#3A1C1C);--red:light-dark(#B42318,#FF9B8F);--yelBg:light-dark(#FEF3C7,#3A2E10);--yel:light-dark(#7A4F00,#F5C76A);--grayBg:light-dark(#ECEEF2,#2A2E38);--okBg:light-dark(#E3F4EA,#173326);--ok:light-dark(#1B6B3A,#8FD9AE);--blk:light-dark(#1F3A8A,#4F6FC4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;border-inline:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px;padding:14px 18px 12px;background:var(--card);border-bottom:1px solid var(--line);min-height:62px}
+.top h1{margin:0;font-size:19px;font-weight:700;flex:1;line-height:1.25}
+.top small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
+.icon{width:44px;height:44px;border:none;background:none;display:grid;place-items:center;border-radius:10px;margin-left:-10px;flex:none}
+main{flex:1;overflow-y:auto;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.pad{padding:14px 16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.small{font-size:13px;color:var(--mute)}.tiny{font-size:12px;color:var(--mute)}
+.big{font-size:28px;font-weight:700;line-height:1.2}
+.btn{height:48px;border:none;border-radius:10px;background:var(--pri);color:var(--priInk);font-weight:700;width:100%}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.ghost{min-height:44px;border:1px solid light-dark(#C7D5F6,#33476F);background:var(--tint);color:var(--tintInk);border-radius:10px;font-weight:700;width:100%;font-size:15px;padding:0 12px}
+.del{height:44px;border:1px solid light-dark(#E8B4B4,#5A2A2A);background:var(--card);color:var(--red);border-radius:10px;font-weight:700;width:100%}
+.mini{height:36px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--card)}
+.mini.p{background:var(--pri);border-color:var(--pri);color:var(--priInk)}
+.sec{display:flex;align-items:baseline;gap:8px;padding:4px 2px 0}.sec h2{margin:0;font-size:15px;font-weight:700}
+.link{border:none;background:none;color:var(--pri);font-weight:700;font-size:14px;padding:8px 0;margin-left:auto}
+.li{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.li:last-child{border-bottom:none}
+button.li{width:100%;border-left:none;border-right:none;border-top:none;background:none;text-align:left}
+.badge{font-size:12px;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap;align-self:flex-start}
+.b0{background:var(--redBg);color:var(--red)}.b1{background:var(--yelBg);color:var(--yel)}.b2{background:var(--grayBg);color:var(--mute)}.b3{background:var(--tint);color:var(--tintInk)}.b4{background:var(--okBg);color:var(--ok)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.lbl{font-size:13px;font-weight:500;color:var(--mute)}
+.in{height:46px;border:1px solid light-dark(#C9CED8,#3A3F4B);border-radius:10px;background:var(--card);padding:0 12px;font-size:16px;width:100%}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;padding:0 13px;border-radius:19px;border:1px solid light-dark(#C9CED8,#3A3F4B);background:var(--card);font-size:14px}
+.chip[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--priInk)}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--grayBg);border-radius:10px;padding:3px}
+.seg button{height:40px;border:none;background:none;border-radius:8px;font-size:14px;color:var(--mute)}.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.note{background:var(--tint);color:var(--tintInk);border-radius:10px;padding:10px 12px;font-size:13px}
+.err{background:var(--redBg);color:var(--red);border-radius:10px;padding:10px 12px;font-size:14px}
+.err b{display:block;font-size:12px;letter-spacing:.02em}
+.foot{padding:12px 16px 18px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:none;background:none;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mute)}
+nav button[aria-current=page]{color:var(--pri);font-weight:700}
+.toast{position:absolute;left:16px;right:16px;bottom:84px;background:light-dark(#161B2E,#ECEEF2);color:light-dark(#FFFFFF,#161B2E);border-radius:12px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgb(0 0 0/.18);z-index:5}
+.empty{padding:22px 16px;text-align:center;font-size:14px;color:var(--mute)}
+.prog{height:6px;background:var(--grayBg);border-radius:3px;overflow:hidden;margin:3px 0}.prog i{display:block;height:100%;border-radius:3px}
+.mode{font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px;white-space:nowrap}
+.won{font-weight:700;white-space:nowrap}
+/* 배차 타임라인 */
+.tl{position:relative;margin:4px 0 2px 34px;height:calc(var(--h) * 34px);border-left:1px solid var(--line)}
+.tl .hr{position:absolute;left:-34px;right:0;height:0;border-top:1px dashed var(--line);font-size:11px;color:var(--mute)}
+.tl .hr span{position:absolute;top:-8px;left:0;width:28px;text-align:right}
+.tl .blk{position:absolute;left:6px;right:6px;border-radius:8px;padding:4px 8px;font-size:12px;line-height:1.35;overflow:hidden;background:var(--blk);color:#FFFFFF;border:none;text-align:left}
+.tl .blk.me{background:var(--pri)}
+.tl .blk.new{left:52%;background:var(--card);border:2px dashed var(--pri);color:var(--tintInk);font-weight:700}
+.tl .blk.bad{left:52%;background:var(--redBg);border:2px dashed var(--red);color:var(--red);font-weight:700}
+.tl .now{position:absolute;left:-4px;right:0;border-top:2px solid var(--red)}
+.tl .now::before{content:"";position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:4px;background:var(--red)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .wk{font-size:12px;color:var(--mute);padding:4px 0}.cal .wk.sun{color:var(--red)}.cal .wk.sat{color:var(--pri)}
+.cal button{height:48px;border:none;border-radius:10px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;font-weight:500;padding:0}
+.cal button.sun{color:var(--red)}.cal button.sat{color:var(--pri)}
+.cal button.today{box-shadow:inset 0 0 0 1.5px var(--pri)}
+.cal button[aria-pressed=true]{background:var(--pri);color:var(--priInk)}
+.cal button:disabled{color:var(--mute);opacity:.35;cursor:not-allowed}
+.cal i{display:block;font-style:normal;font-size:10px;line-height:1;height:12px;color:var(--tintInk)}
+.cal button[aria-pressed=true] i{color:var(--priInk)}
+.ratio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.ratio div{background:var(--bg);border-radius:10px;padding:8px 10px}.ratio b{display:block;font-size:17px}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--grayBg);margin:8px 0 4px}.stack i{display:block;height:100%}
+.dot{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:5px}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.quick button{min-height:52px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:12px;line-height:1.3}
+.quick b{display:block;font-size:14px}
+</style>
+<div class="app" id="app"><header class="top"><h1>마이카로그</h1></header><main><p class="small">불러오는 중…</p></main></div>
+
+<script>
+{
+/* ================= 공통 도구 ================= */
+const ITEMS=['엔진오일 교체','타이어 위치 교환','와이퍼 교체','브레이크 패드 교체','에어컨 필터 교체','기타'];
+const PUR={business:'일반 업무',commute:'출퇴근',personal:'비업무'};
+const DAY=86400000;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won=n=>Number(n||0).toLocaleString('ko-KR');
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const a=String(s).split('-').map(Number);return new Date(a[0],a[1]-1,a[2]);};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d);};
+const addM=(s,n)=>{const d=pd(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return ymd(d);};
+const today=()=>ymd(new Date());
+const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s))&&ymd(pd(s))===s;
+const isInt=s=>/^\d+$/.test(String(s).trim());
+const wd=s=>'일월화수목금토'[pd(s).getDay()];
+const hm=iso=>{const d=new Date(iso);return pad(d.getHours())+':'+pad(d.getMinutes());};
+const dayOf=iso=>ymd(new Date(iso));
+const at=(date,time)=>{const [h,m]=time.split(':').map(Number);const d=pd(date);d.setHours(h,m,0,0);return d.toISOString();};
+const md=s=>Number(s.slice(5,7))+'/'+Number(s.slice(8,10));
+const dayLabel=s=>{const t=today();return s===t?'오늘':s===addD(t,1)?'내일':s===addD(t,-1)?'어제':md(s)+'('+wd(s)+')';};
+const ic={
+  back:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  home:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+  cal:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  car:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/></svg>',
+  list:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+  chart:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  out:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>'
+};
+
+/* ================= 시연 모드: 서버 API를 같은 규칙으로 흉내 ================= */
+class ApiError extends Error{constructor(status,code,message){super(message);this.status=status;this.code=code;}}
+const Mock=(()=>{
+  let D,seq=1000;
+  const E=(s,c,m)=>{throw new ApiError(s,c,m);};
+  const id=()=>++seq;
+  function seed(){
+    const t=today(),now=new Date();
+    D={orgs:[{id:1,name:'유씨물류',invite_code:'UCDEMO24'}],
+      users:[{id:1,org_id:1,email:'admin@demo.kr',name:'박수민',pw:'demo1234',role:'admin'},
+             {id:2,org_id:1,email:'driver1@demo.kr',name:'이선협',pw:'demo1234',role:'driver'},
+             {id:3,org_id:1,email:'driver2@demo.kr',name:'최명찬',pw:'demo1234',role:'driver'}],
+      vehicles:[{id:1,org_id:1,plate_no:'12가3456',model:'아반떼 CN7',odometer_km:45100,odometer_updated_at:at(addD(t,-5),'16:00'),is_active:true},
+                {id:2,org_id:1,plate_no:'34나7890',model:'쏘나타 DN8',odometer_km:61200,odometer_updated_at:at(addD(t,-2),'18:00'),is_active:true},
+                {id:3,org_id:1,plate_no:'56다1122',model:'스타리아',odometer_km:23800,odometer_updated_at:at(addD(t,-9),'11:00'),is_active:true}],
+      reservations:[],trips:[],goals:[],records:[]};
+    const R=(vid,uid,date,s,e,purpose,status)=>{const r={id:id(),vehicle_id:vid,user_id:uid,start_at:at(date,s),end_at:at(date,e),purpose,status};D.reservations.push(r);return r;};
+    const T=(r,sk,ek,p,dest)=>D.trips.push({id:id(),vehicle_id:r.vehicle_id,user_id:r.user_id,reservation_id:r.id,trip_date:dayOf(r.start_at),start_km:sk,end_km:ek,purpose_type:p,destination:dest,memo:''});
+    T(R(1,2,addD(t,-7),'09:00','12:00','거래처 방문','completed'),45000,45062,'business','판교 거래처');
+    T(R(1,2,addD(t,-6),'18:00','19:00','퇴근','completed'),45062,45080,'commute','자택');
+    T(R(1,3,addD(t,-5),'13:00','15:00','개인 용무','completed'),45080,45100,'personal','마트');
+    T(R(2,3,addD(t,-2),'10:00','17:00','지방 출장','completed'),60980,61200,'business','대전 지점');
+    // 오늘: 운전자1이 아침에 쓴 차(운행일지 아직 안 씀), 오후 예약 하나
+    const sh=Math.max(7,Math.min(now.getHours()-2,18));
+    R(2,2,t,pad(sh)+':00',pad(sh+1)+':00','고객사 미팅','booked');
+    R(1,3,t,'14:00','17:00','거래처 납품','booked');
+    R(3,1,addD(t,1),'09:00','12:00','신입 교육 이동','booked');
+    D.records.push({id:id(),vehicle_id:1,item:'엔진오일 교체',serviced_on:addD(t,-28),odometer_km:45050,cost_won:68000,memo:'합성유 4L',created_by:2},
+                   {id:id(),vehicle_id:2,item:'타이어 위치 교환',serviced_on:addM(t,-9),odometer_km:51600,cost_won:30000,memo:'',created_by:3});
+    D.goals.push({id:id(),vehicle_id:1,item:'엔진오일 교체',interval_months:12,interval_km:10000,planned_on:null,base_serviced_on:null,base_odometer_km:null,is_active:true},
+                 {id:id(),vehicle_id:1,item:'와이퍼 교체',interval_months:6,interval_km:null,planned_on:null,base_serviced_on:addD(addM(t,-6),-5),base_odometer_km:38900,is_active:true},
+                 {id:id(),vehicle_id:2,item:'타이어 위치 교환',interval_months:null,interval_km:10000,planned_on:null,base_serviced_on:null,base_odometer_km:null,is_active:true},
+                 {id:id(),vehicle_id:3,item:'엔진오일 교체',interval_months:12,interval_km:10000,planned_on:null,base_serviced_on:addM(t,-11),base_odometer_km:15000,is_active:true});
+  }
+  seed();
+  const uname=uid=>(D.users.find(u=>u.id===uid)||{}).name;
+  const pub=u=>({id:u.id,org_id:u.org_id,email:u.email,name:u.name,role:u.role});
+  const tok=u=>({access_token:'demo.'+u.id,token_type:'bearer',user:pub(u)});
+  const veh=(u,vid)=>{const v=D.vehicles.find(x=>x.id===+vid&&x.org_id===u.org_id);if(!v)E(404,'NOT_FOUND','차량을(를) 찾을 수 없어요.');return v;};
+  const admin=u=>{if(u.role!=='admin')E(403,'FORBIDDEN','관리자만 할 수 있어요.');};
+  const bump=(v,km)=>{if(km>v.odometer_km){v.odometer_km=km;v.odometer_updated_at=new Date().toISOString();}};
+  const lastRec=(vid,item,ex)=>D.records.filter(r=>r.vehicle_id===vid&&r.item===item&&r.id!==ex).sort((a,b)=>b.serviced_on.localeCompare(a.serviced_on)||b.odometer_km-a.odometer_km)[0];
+  const resOut=r=>({...r,user_name:uname(r.user_id)});
+  const tripOut=t=>({...t,distance_km:t.end_km-t.start_km,user_name:uname(t.user_id)});
+  const routes=[
+    ['POST',/^\/auth\/login$/,(u,b)=>{const x=D.users.find(z=>z.email===String(b.email).toLowerCase());if(!x||x.pw!==b.password)E(401,'INVALID_CREDENTIALS','이메일이나 비밀번호가 틀렸어요.');return tok(x);},true],
+    ['POST',/^\/auth\/admin-signup$/,(u,b)=>{if(D.users.some(z=>z.email===b.email.toLowerCase()))E(409,'EMAIL_TAKEN','이미 가입된 이메일이에요.');const o={id:id(),name:b.org_name,invite_code:Math.random().toString(36).slice(2,10).toUpperCase()};D.orgs.push(o);const x={id:id(),org_id:o.id,email:b.email.toLowerCase(),name:b.name,pw:b.password,role:'admin'};D.users.push(x);return tok(x);},true],
+    ['POST',/^\/auth\/signup$/,(u,b)=>{const o=D.orgs.find(z=>z.invite_code===String(b.invite_code).toUpperCase());if(!o)E(404,'INVITE_NOT_FOUND','초대 코드가 올바르지 않아요.');if(D.users.some(z=>z.email===b.email.toLowerCase()))E(409,'EMAIL_TAKEN','이미 가입된 이메일이에요.');const x={id:id(),org_id:o.id,email:b.email.toLowerCase(),name:b.name,pw:b.password,role:'driver'};D.users.push(x);return tok(x);},true],
+    ['GET',/^\/auth\/me$/,u=>pub(u)],
+    ['GET',/^\/org$/,u=>{const o=D.orgs.find(z=>z.id===u.org_id);return{id:o.id,name:o.name,invite_code:u.role==='admin'?o.invite_code:null};}],
+    ['GET',/^\/org\/members$/,u=>{admin(u);return D.users.filter(z=>z.org_id===u.org_id).map(pub);}],
+    ['GET',/^\/vehicles$/,u=>D.vehicles.filter(v=>v.org_id===u.org_id).sort((a,b)=>a.plate_no.localeCompare(b.plate_no))],
+    ['POST',/^\/vehicles$/,(u,b)=>{admin(u);if(D.vehicles.some(v=>v.org_id===u.org_id&&v.plate_no===b.plate_no.trim()))E(409,'PLATE_TAKEN','이미 등록된 차량 번호예요.');const v={id:id(),org_id:u.org_id,plate_no:b.plate_no.trim(),model:b.model,odometer_km:+b.odometer_km,odometer_updated_at:new Date().toISOString(),is_active:true};D.vehicles.push(v);return v;}],
+    ['GET',/^\/vehicles\/(\d+)$/,(u,b,m)=>veh(u,m[1])],
+    ['POST',/^\/vehicles\/(\d+)\/odometer$/,(u,b,m)=>{const v=veh(u,m[1]);if(+b.odometer_km<=v.odometer_km)E(422,'ODOMETER_NOT_INCREASED',`현재 기록(${won(v.odometer_km)} km)보다 큰 값을 입력해 주세요.`);bump(v,+b.odometer_km);return v;}],
+    ['GET',/^\/vehicles\/(\d+)\/reservations$/,(u,b,m,q)=>{const v=veh(u,m[1]);return D.reservations.filter(r=>r.vehicle_id===v.id&&r.status!=='cancelled'&&(!q.start||new Date(r.end_at)>new Date(q.start))&&(!q.end||new Date(r.start_at)<new Date(q.end))).sort((a,b)=>a.start_at.localeCompare(b.start_at)).map(resOut);}],
+    ['POST',/^\/reservations$/,(u,b)=>{const v=veh(u,b.vehicle_id);if(!v.is_active)E(422,'VEHICLE_INACTIVE','운행 중지된 차량이에요.');const s=new Date(b.start_at),e=new Date(b.end_at);if(!(e>s))E(422,'VALIDATION_ERROR','종료 시각은 시작 시각보다 뒤여야 해요');
+      // 서버의 EXCLUDE USING gist (vehicle_id =, tstzrange [) &&) WHERE status <> 'cancelled' 와 같은 규칙
+      if(D.reservations.some(r=>r.vehicle_id===v.id&&r.status!=='cancelled'&&new Date(r.start_at)<e&&s<new Date(r.end_at)))E(409,'RESERVATION_CONFLICT','이미 예약된 시간이에요. 다른 시간이나 차량을 골라 주세요.');
+      const r={id:id(),vehicle_id:v.id,user_id:u.id,start_at:s.toISOString(),end_at:e.toISOString(),purpose:b.purpose,status:'booked'};D.reservations.push(r);return resOut(r);}],
+    ['GET',/^\/reservations\/me$/,u=>D.reservations.filter(r=>r.user_id===u.id).sort((a,b)=>b.start_at.localeCompare(a.start_at)).map(resOut)],
+    ['POST',/^\/reservations\/(\d+)\/cancel$/,(u,b,m)=>{const r=D.reservations.find(x=>x.id===+m[1]);if(!r)E(404,'NOT_FOUND','예약을(를) 찾을 수 없어요.');veh(u,r.vehicle_id);if(u.role!=='admin'&&r.user_id!==u.id)E(403,'FORBIDDEN','본인 예약만 취소할 수 있어요.');if(r.status!=='booked')E(422,'RESERVATION_CLOSED','이미 끝났거나 취소된 예약이에요.');r.status='cancelled';return resOut(r);}],
+    ['POST',/^\/trips$/,(u,b)=>{const v=veh(u,b.vehicle_id);let r=null;
+      if(b.reservation_id){r=D.reservations.find(x=>x.id===+b.reservation_id);if(!r||r.vehicle_id!==v.id)E(404,'NOT_FOUND','예약을(를) 찾을 수 없어요.');if(u.role!=='admin'&&r.user_id!==u.id)E(403,'FORBIDDEN','본인 예약의 운행만 기록할 수 있어요.');if(r.status==='cancelled')E(422,'RESERVATION_CLOSED','취소된 예약이에요.');if(D.trips.some(t=>t.reservation_id===r.id))E(409,'TRIP_EXISTS','이 예약의 운행일지는 이미 있어요.');}
+      else if(u.role!=='admin')E(422,'RESERVATION_REQUIRED','운전자는 배차 예약을 골라 운행을 기록해야 해요.');
+      if(+b.end_km<+b.start_km)E(422,'VALIDATION_ERROR','도착 주행거리는 출발 주행거리보다 작을 수 없어요');
+      const t={id:id(),vehicle_id:v.id,user_id:r?r.user_id:u.id,reservation_id:r?r.id:null,trip_date:b.trip_date,start_km:+b.start_km,end_km:+b.end_km,purpose_type:b.purpose_type,destination:b.destination||'',memo:b.memo||''};
+      D.trips.push(t);bump(v,t.end_km);if(r)r.status='completed';return tripOut(t);}],
+    ['GET',/^\/vehicles\/(\d+)\/trips$/,(u,b,m,q)=>{const v=veh(u,m[1]);const y=+q.year,mo=+q.month,s=`${y}-${pad(mo)}-01`,e=mo===12?`${y+1}-01-01`:`${y}-${pad(mo+1)}-01`;return D.trips.filter(t=>t.vehicle_id===v.id&&t.trip_date>=s&&t.trip_date<e).sort((a,b)=>a.trip_date.localeCompare(b.trip_date)||a.start_km-b.start_km).map(tripOut);}],
+    ['GET',/^\/vehicles\/(\d+)\/goals$/,(u,b,m)=>{const v=veh(u,m[1]);return D.goals.filter(g=>g.vehicle_id===v.id).sort((a,b)=>a.item.localeCompare(b.item)).map(g=>{const r=lastRec(v.id,g.item);const on=r?r.serviced_on:g.base_serviced_on,km=r?r.odometer_km:g.base_odometer_km;return{...g,last_serviced_on:on,last_odometer_km:km,next_due_on:on&&g.interval_months?addM(on,g.interval_months):null,next_due_km:km!=null&&g.interval_km?km+g.interval_km:null};});}],
+    ['POST',/^\/vehicles\/(\d+)\/goals$/,(u,b,m)=>{admin(u);const v=veh(u,m[1]);if(!b.interval_months&&!b.interval_km)E(422,'VALIDATION_ERROR','주기는 개월이나 km 중 하나 이상 입력해야 해요');if(!lastRec(v.id,b.item)&&(!b.base_serviced_on||b.base_odometer_km==null))E(422,'BASE_REQUIRED','정비 기록이 없는 항목은 마지막 정비일과 당시 주행거리를 입력해 주세요.');if(D.goals.some(g=>g.vehicle_id===v.id&&g.item===b.item))E(409,'GOAL_EXISTS','이 항목의 관리 주기가 이미 있어요.');const g={id:id(),vehicle_id:v.id,item:b.item,interval_months:b.interval_months||null,interval_km:b.interval_km||null,planned_on:null,base_serviced_on:b.base_serviced_on||null,base_odometer_km:b.base_odometer_km??null,is_active:true};D.goals.push(g);return g;}],
+    ['PUT',/^\/goals\/(\d+)\/plan$/,(u,b,m)=>{const g=D.goals.find(x=>x.id===+m[1]);if(!g)E(404,'NOT_FOUND','관리 주기을(를) 찾을 수 없어요.');veh(u,g.vehicle_id);g.planned_on=b.planned_on;return g;}],
+    ['GET',/^\/vehicles\/(\d+)\/records$/,(u,b,m)=>{const v=veh(u,m[1]);return D.records.filter(r=>r.vehicle_id===v.id).sort((a,b)=>b.serviced_on.localeCompare(a.serviced_on)||b.id-a.id).map(r=>({...r,created_by_name:uname(r.created_by)}));}],
+    ['POST',/^\/vehicles\/(\d+)\/records$/,(u,b,m)=>{const v=veh(u,m[1]);const r={id:id(),vehicle_id:v.id,item:b.item,serviced_on:b.serviced_on,odometer_km:+b.odometer_km,cost_won:+b.cost_won,memo:b.memo||'',created_by:u.id};D.records.push(r);if(lastRec(v.id,r.item).id===r.id)D.goals.filter(g=>g.vehicle_id===v.id&&g.item===r.item).forEach(g=>g.planned_on=null);bump(v,r.odometer_km);return{...r,created_by_name:u.name};}],
+    ['GET',/^\/reports\/business-ratio$/,(u,b,m,q)=>{admin(u);const y=String(q.year);return D.vehicles.filter(v=>v.org_id===u.org_id).sort((a,b)=>a.plate_no.localeCompare(b.plate_no)).map(v=>{const ts=D.trips.filter(t=>t.vehicle_id===v.id&&t.trip_date.startsWith(y));const k=p=>ts.filter(t=>t.purpose_type===p).reduce((a,t)=>a+t.end_km-t.start_km,0);const tot=ts.reduce((a,t)=>a+t.end_km-t.start_km,0);return{vehicle_id:v.id,plate_no:v.plate_no,model:v.model,trips:ts.length,total_km:tot,business_km:k('business'),commute_km:k('commute'),personal_km:k('personal'),business_ratio:tot?Math.round((k('business')+k('commute'))/tot*10000)/10000:0};});}],
+    ['GET',/^\/reports\/trip-log\.csv$/,(u,b,m,q)=>{admin(u);const v=veh(u,q.vehicle_id);const y=String(q.year);const rows=[['차종',v.model,'자동차등록번호',v.plate_no,'과세기간',`${y}-01-01 ~ ${y}-12-31`],['사용일자','사용자','주행 전 계기판 거리(km)','주행 후 계기판 거리(km)','주행거리(km)','출퇴근용(km)','일반 업무용(km)','비고']];let tot=0,used=0;
+      D.trips.filter(t=>t.vehicle_id===v.id&&t.trip_date.startsWith(y)).sort((a,b)=>a.trip_date.localeCompare(b.trip_date)||a.start_km-b.start_km).forEach(t=>{const d=t.end_km-t.start_km;tot+=d;const c=t.purpose_type==='commute'?d:0,bz=t.purpose_type==='business'?d:0;used+=c+bz;rows.push([t.trip_date,uname(t.user_id),t.start_km,t.end_km,d,c,bz,[t.purpose_type==='personal'?'비업무용':'',t.destination].filter(Boolean).join(' ')]);});
+      rows.push([]);rows.push(['과세기간 총주행거리(km)',tot,'업무용 사용거리(km)',used,'업무사용비율(%)',(tot?used/tot*100:0).toFixed(1)]);
+      return rows.map(r=>r.map(c=>/[",\n]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c).join(',')).join('\n');}]
+  ];
+  function call(method,path,body,token){
+    const [p,qs]=path.split('?');const q=Object.fromEntries(new URLSearchParams(qs||''));
+    for(const [mth,re,fn,open] of routes){const m=p.match(re);if(m&&mth===method){
+      let u=null;if(!open){const uid=token&&+String(token).replace('demo.','');u=D.users.find(x=>x.id===uid);if(!u)E(401,'UNAUTHORIZED','로그인이 필요해요.');}
+      return JSON.parse(JSON.stringify(fn(u,body||{},m,q)));}}
+    E(404,'NOT_FOUND','없는 주소예요.');
+  }
+  return{call,reset:()=>{seq=1000;seed();}};
+})();
+
+/* ================= API 호출 (서버 / 시연 공통) ================= */
+const onServer=/^(192\.168\.56\.101|100\.89\.210\.72)$/.test(location.hostname)||new URLSearchParams(location.search).has('api');
+const BASE=new URLSearchParams(location.search).get('api')||'/api';
+let S;
+async function api(method,path,body){
+  if(S.mode==='demo'){await new Promise(r=>setTimeout(r,120));return Mock.call(method,path,body,S.token);}
+  const res=await fetch(BASE+path,{method,headers:{'Content-Type':'application/json',...(S.token?{Authorization:'Bearer '+S.token}:{})},body:body?JSON.stringify(body):undefined});
+  if(res.status===204)return null;
+  const ct=res.headers.get('content-type')||'';
+  const data=ct.includes('json')?await res.json():await res.text();
+  if(!res.ok){if(res.status===401&&S.user){logout('로그인이 만료됐어요. 다시 로그인해 주세요.');}throw new ApiError(res.status,data.code||'ERROR',data.message||'요청을 처리하지 못했어요.');}
+  return data;
+}
+
+/* ================= 상태 ================= */
+function fresh(){return{mode:onServer?'server':'demo',token:null,user:null,org:null,tab:'home',screen:null,back:null,
+  authTab:'login',form:{},error:null,busy:false,day:today(),month:today().slice(0,7),vid:null,d:{},year:new Date().getFullYear()};}
+S=fresh();
+const app=document.getElementById('app');
+let toastTimer;
+function flash(msg){clearTimeout(toastTimer);const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.hidden=false;toastTimer=setTimeout(()=>{const x=document.getElementById('toast');if(x)x.hidden=true;},3000);}
+function logout(msg){const mode=S.mode;S=fresh();S.mode=mode;render();if(msg)flash(msg);}
+
+/* ================= 정비 상태 판정 (앱이 계산) ================= */
+function judge(g,odo){
+  if(!g.is_active)return null;
+  const days=g.next_due_on?Math.round((pd(g.next_due_on)-pd(today()))/DAY):null;
+  const kmL=g.next_due_km!=null?g.next_due_km-odo:null;
+  const nd=days!=null?days/30:Infinity,nk=kmL!=null?kmL/500:Infinity;
+  let rank=2,label='예정';
+  if((days!=null&&days<=0)||(kmL!=null&&kmL<=0)){rank=0;label='기준 도달';}
+  else if((days!=null&&days<=30)||(kmL!=null&&kmL<=500)){rank=1;label='임박';}
+  const remain=nd<=nk?(days>0?days+'일 남음':days===0?'오늘':(-days)+'일 지남'):(kmL>0?won(kmL)+' km 남음':kmL===0?'도달':won(-kmL)+' km 초과');
+  const next=[g.next_due_on,g.next_due_km!=null?won(g.next_due_km)+' km':null].filter(Boolean).join(' 또는 ');
+  let frac=0;if(g.last_serviced_on&&g.next_due_on)frac=(pd(today())-pd(g.last_serviced_on))/Math.max(1,pd(g.next_due_on)-pd(g.last_serviced_on));
+  if(g.interval_km&&g.last_odometer_km!=null)frac=Math.max(frac,(odo-g.last_odometer_km)/g.interval_km);
+  const planned=g.planned_on&&g.planned_on>=today()?g.planned_on:null;
+  return{rank,label:planned&&rank<2?'예약됨 '+md(planned):label,cls:planned&&rank<2?3:rank,remain,next,frac:Math.max(0,Math.min(1,frac)),urg:Math.min(nd,nk)};
+}
+
+/* ================= 데이터 불러오기 ================= */
+async function loadVehicles(){S.d.vehicles=await api('GET','/vehicles');if(!S.vid&&S.d.vehicles.length)S.vid=S.d.vehicles[0].id;}
+async function loadDayReservations(){
+  const s=at(S.day,'00:00'),e=at(addD(S.day,1),'00:00');
+  const lists=await Promise.all(S.d.vehicles.map(v=>api('GET',`/vehicles/${v.id}/reservations?start=${encodeURIComponent(s)}&end=${encodeURIComponent(e)}`)));
+  S.d.dayRes={};S.d.vehicles.forEach((v,i)=>S.d.dayRes[v.id]=lists[i]);
+}
+async function loadAllGoals(){const lists=await Promise.all(S.d.vehicles.map(v=>api('GET',`/vehicles/${v.id}/goals`)));S.d.goals={};S.d.vehicles.forEach((v,i)=>S.d.goals[v.id]=lists[i]);}
+const loaders={
+  home:async()=>{await loadVehicles();S.d.mine=await api('GET','/reservations/me');await loadAllGoals();},
+  admin:async()=>{await loadVehicles();S.day=today();await loadDayReservations();await loadAllGoals();S.d.members=await api('GET','/org/members');},
+  book:async()=>{if(S.day<today())S.day=today();S.month=S.day.slice(0,7);await loadVehicles();const v=vById(S.vid)||S.d.vehicles[0];if(!v)return;S.vid=v.id;
+    const s=at(S.month+'-01','00:00'),e=at(addM(S.month+'-01',1),'00:00');
+    S.d.monthRes=await api('GET',`/vehicles/${v.id}/reservations?start=${encodeURIComponent(s)}&end=${encodeURIComponent(e)}`);},
+  cars:async()=>{await loadVehicles();await loadAllGoals();},
+  mine:async()=>{await loadVehicles();S.d.mine=await api('GET','/reservations/me');},
+  report:async()=>{await loadVehicles();S.d.ratio=await api('GET','/reports/business-ratio?year='+S.year);},
+  vehicle:async()=>{await loadVehicles();const id=S.vid;[S.d.goalsOne,S.d.records]=await Promise.all([api('GET',`/vehicles/${id}/goals`),api('GET',`/vehicles/${id}/records`)]);const t=new Date();S.d.trips=await api('GET',`/vehicles/${id}/trips?year=${t.getFullYear()}&month=${t.getMonth()+1}`);},
+  trip:async()=>{await loadVehicles();S.d.mine=await api('GET','/reservations/me');},
+  record:async()=>{await loadVehicles();S.d.goalsOne=await api('GET',`/vehicles/${S.vid}/goals`);},
+  plan:async()=>{},addCar:async()=>{},addGoal:async()=>{await loadVehicles();S.d.records=await api('GET',`/vehicles/${S.vid}/records`);}
+};
+async function go(view,extra){
+  Object.assign(S,extra||{});
+  const tabs=['home','admin','book','cars','mine','report'];
+  if(tabs.includes(view)){S.tab=view;S.screen=null;}else S.screen=view;
+  S.error=null;S.loading=true;render();
+  try{await loaders[view]();}catch(e){S.error=e;}
+  S.loading=false;render();const m=app.querySelector('main');if(m)m.scrollTop=0;
+}
+const curView=()=>S.screen||S.tab;
+const vById=id=>(S.d.vehicles||[]).find(v=>v.id===+id);
+
+/* ================= 화면 ================= */
+function errBox(){return S.error?`<div class="err" role="alert"><b>${esc(S.error.code||'ERROR')}</b>${esc(S.error.message)}</div>`:'';}
+function modeTag(){return S.mode==='demo'?'<span class="mode b3">시연 모드</span>':'<span class="mode b4">서버 연결</span>';}
+
+function vAuth(){
+  const f=S.form,t=S.authTab;
+  const demo=S.mode==='demo';
+  return `<div class="card pad" style="display:flex;flex-direction:column;gap:6px">
+    <div class="row"><b style="font-size:22px">마이카로그</b>${modeTag()}</div>
+    <p class="small" style="margin:0">회사 차량을 함께 쓰는 배차 · 운행일지 · 정비 관리</p></div>
+  <div class="seg" role="group" aria-label="로그인 또는 가입"><button data-act="authTab" data-v="login" aria-pressed="${t==='login'}">로그인</button><button data-act="authTab" data-v="signup" aria-pressed="${t!=='login'}">가입</button></div>
+  ${t==='login'?`
+    <div class="field"><label for="em">이메일</label><input class="in" id="em" type="email" autocomplete="username" data-f="email" value="${esc(f.email||'')}"></div>
+    <div class="field"><label for="pw">비밀번호</label><input class="in" id="pw" type="password" autocomplete="current-password" data-f="password" value="${esc(f.password||'')}"></div>
+    ${errBox()}<button class="btn" data-act="login">로그인</button>
+    ${demo||true?`<div class="sec"><h2>시연 계정으로 바로 들어가기</h2></div>
+    <div class="quick"><button data-act="quick" data-e="admin@demo.kr"><b>박수민</b>관리자</button><button data-act="quick" data-e="driver1@demo.kr"><b>이선협</b>운전자</button><button data-act="quick" data-e="driver2@demo.kr"><b>최명찬</b>운전자</button></div>
+    <p class="tiny" style="margin:0">비밀번호는 모두 demo1234${demo?'':' (서버에 시연 데이터를 넣은 경우)'}</p>`:''}`
+  :`<div class="seg" role="group" aria-label="가입 유형"><button data-act="suType" data-v="driver" aria-pressed="${f.suType!=='admin'}">초대 코드로 합류</button><button data-act="suType" data-v="admin" aria-pressed="${f.suType==='admin'}">회사 새로 만들기</button></div>
+    ${f.suType==='admin'?`<div class="field"><label for="on">회사 이름</label><input class="in" id="on" data-f="org_name" value="${esc(f.org_name||'')}"></div>`
+      :`<div class="field"><label for="ic">초대 코드</label><input class="in" id="ic" data-f="invite_code" value="${esc(f.invite_code||'')}" placeholder="관리자에게 받은 8자리${demo?' (시연: UCDEMO24)':''}" style="text-transform:uppercase"></div>`}
+    <div class="field"><label for="nm">이름</label><input class="in" id="nm" data-f="name" value="${esc(f.name||'')}"></div>
+    <div class="field"><label for="em2">이메일</label><input class="in" id="em2" type="email" data-f="email" value="${esc(f.email||'')}"></div>
+    <div class="field"><label for="pw2">비밀번호 (8자 이상)</label><input class="in" id="pw2" type="password" autocomplete="new-password" data-f="password" value="${esc(f.password||'')}"></div>
+    ${errBox()}<button class="btn" data-act="signup">${f.suType==='admin'?'회사 만들고 관리자로 가입':'가입하고 합류하기'}</button>`}
+  <p class="tiny" style="margin:4px 0 0">${demo?'시연 모드는 서버와 같은 규칙으로 화면 안에서만 동작해요. 새로고침하면 처음 상태로 돌아가요.':'01uc → 02uc(FastAPI) → 03uc(PostgreSQL)에 저장돼요.'}</p>`;
+}
+
+/* --- 운전자 홈 --- */
+function vHome(){
+  const now=Date.now(),mine=S.d.mine||[];
+  const toLog=mine.filter(r=>r.status==='booked'&&new Date(r.start_at)<=now).sort((a,b)=>a.start_at.localeCompare(b.start_at));
+  const up=mine.filter(r=>r.status==='booked'&&new Date(r.start_at)>now).sort((a,b)=>a.start_at.localeCompare(b.start_at));
+  const alerts=[];(S.d.vehicles||[]).forEach(v=>(S.d.goals[v.id]||[]).forEach(g=>{const j=judge(g,v.odometer_km);if(j&&j.rank<2)alerts.push({v,g,j});}));
+  alerts.sort((a,b)=>a.j.rank-b.j.rank||a.j.urg-b.j.urg);
+  return `<div class="card pad"><div class="row"><span class="small">${esc(S.org?.name||'')}</span>${modeTag()}</div><b style="font-size:20px">${esc(S.user.name)}님, 안녕하세요</b></div>
+  ${toLog.length?`<div class="sec"><h2>운행일지를 써 주세요</h2><span class="tiny">${toLog.length}건</span></div>
+  <div class="card" style="border-color:light-dark(#F1C4C0,#5A2A2A)">${toLog.map(r=>{const v=vById(r.vehicle_id)||{};return`<div class="li"><div class="row"><b>${esc(v.model)} · ${esc(v.plate_no)}</b><span class="badge b0">미작성</span></div>
+    <span class="small">${dayLabel(dayOf(r.start_at))} ${hm(r.start_at)}–${hm(r.end_at)} · ${esc(r.purpose)}</span>
+    <button class="btn" style="height:42px;margin-top:6px" data-act="tripFor" data-id="${r.id}">운행 종료 · 일지 쓰기</button></div>`;}).join('')}</div>`:''}
+  <div class="sec"><h2>다가오는 배차</h2><button class="link" data-act="tab" data-t="book">+ 배차 예약</button></div>
+  <div class="card">${up.length?up.slice(0,4).map(r=>{const v=vById(r.vehicle_id)||{};return`<div class="li"><div class="row"><b>${dayLabel(dayOf(r.start_at))} ${hm(r.start_at)}–${hm(r.end_at)}</b><span class="badge b3">예약됨</span></div><span class="small">${esc(v.model)} · ${esc(v.plate_no)} · ${esc(r.purpose)}</span></div>`;}).join(''):'<p class="empty">다가오는 배차가 없어요.</p>'}</div>
+  <div class="sec"><h2>정비가 필요한 차량</h2><span class="tiny">${alerts.length}건</span></div>
+  <div class="card">${alerts.length?alerts.map(a=>`<button class="li" data-act="openCar" data-id="${a.v.id}"><div class="row"><b>${esc(a.g.item)}</b><span class="badge b${a.j.cls}">${a.j.label}</span></div><span class="small">${esc(a.v.model)} · ${esc(a.v.plate_no)} · ${a.j.remain}</span></button>`).join(''):'<p class="empty">지금 정비가 필요한 차량이 없어요.</p>'}</div>`;
+}
+
+/* --- 관리자 대시보드 --- */
+function vAdmin(){
+  const vs=S.d.vehicles||[],now=Date.now();
+  let inUse=0,booked=0;const rows=vs.map(v=>{const rs=S.d.dayRes[v.id]||[];const cur=rs.find(r=>new Date(r.start_at)<=now&&now<new Date(r.end_at));if(cur)inUse++;booked+=rs.length;return{v,rs,cur};});
+  const alerts=[];vs.forEach(v=>(S.d.goals[v.id]||[]).forEach(g=>{const j=judge(g,v.odometer_km);if(j&&j.rank<2)alerts.push({v,g,j});}));alerts.sort((a,b)=>a.j.rank-b.j.rank||a.j.urg-b.j.urg);
+  const drivers=(S.d.members||[]).filter(m=>m.role==='driver').length;
+  return `<div class="card pad"><div class="row"><span class="small">${esc(S.org?.name||'')} · 관리자</span>${modeTag()}</div>
+    <div class="ratio" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><span class="tiny">지금 운행 중</span><b>${inUse} / ${vs.length}대</b></div><div><span class="tiny">오늘 배차</span><b>${booked}건</b></div><div><span class="tiny">정비 필요</span><b style="color:${alerts.some(a=>a.j.rank===0)?'var(--red)':'inherit'}">${alerts.length}건</b></div></div></div>
+  <div class="sec"><h2>오늘 차량 현황</h2><button class="link" data-act="tab" data-t="book">배차표 보기</button></div>
+  <div class="card">${rows.map(({v,rs,cur})=>`<button class="li" data-act="openCar" data-id="${v.id}"><div class="row"><b>${esc(v.model)} · ${esc(v.plate_no)}</b><span class="badge ${cur?'b3':'b4'}">${cur?'운행 중':'대기'}</span></div>
+    <span class="small">${cur?esc(cur.user_name)+' · '+hm(cur.start_at)+'–'+hm(cur.end_at)+' · '+esc(cur.purpose):rs.length?'오늘 예약 '+rs.map(r=>hm(r.start_at)+' '+esc(r.user_name)).join(', '):'오늘 예약 없음'} · ${won(v.odometer_km)} km</span></button>`).join('')||'<p class="empty">등록된 차량이 없어요.</p>'}</div>
+  <div class="sec"><h2>정비가 필요한 차량</h2><span class="tiny">${alerts.length}건</span></div>
+  <div class="card">${alerts.length?alerts.map(a=>`<button class="li" data-act="openCar" data-id="${a.v.id}"><div class="row"><b>${esc(a.v.plate_no)} · ${esc(a.g.item)}</b><span class="badge b${a.j.cls}">${a.j.label}</span></div><span class="small">다음 ${a.j.next} · ${a.j.remain}</span></button>`).join(''):'<p class="empty">정비가 필요한 차량이 없어요.</p>'}</div>
+  <div class="sec"><h2>구성원 · 초대</h2><span class="tiny">운전자 ${drivers}명</span></div>
+  <div class="card pad" style="display:flex;flex-direction:column;gap:8px">
+    <div class="row"><span class="small">운전자 초대 코드</span><b style="font-size:20px;letter-spacing:.08em">${esc(S.org?.invite_code||'-')}</b></div>
+    <div class="chips">${(S.d.members||[]).map(m=>`<span class="badge ${m.role==='admin'?'b3':'b2'}" style="font-size:13px">${esc(m.name)} · ${m.role==='admin'?'관리자':'운전자'}</span>`).join('')}</div></div>`;
+}
+
+/* --- 배차 (타임라인) --- */
+const H0=7,H1=21;
+function vBook(){
+  const vs=S.d.vehicles||[],v=vById(S.vid)||vs[0];if(!v)return'<p class="empty">등록된 차량이 없어요.</p>';
+  const rs=(S.d.monthRes||[]).filter(r=>dayOf(r.start_at)===S.day);const f=S.form;
+  const st=f.start||'',en=f.end||'';
+  const pos=iso=>{const d=new Date(iso);const base=pd(S.day);return Math.max(0,Math.min(H1-H0,(d-base)/3600000-H0));};
+  let pending='';
+  if(st&&en&&en>st){const s=at(S.day,st),e=at(S.day,en);const clash=rs.some(r=>new Date(r.start_at)<new Date(e)&&new Date(s)<new Date(r.end_at));
+    pending=`<div class="blk ${clash?'bad':'new'}" style="top:${pos(s)*34}px;height:${Math.max(18,(pos(e)-pos(s))*34-2)}px">${clash?'겹침':'새 예약'} ${st}–${en}</div>`;}
+  const nowLine=S.day===today()?(()=>{const p=pos(new Date().toISOString());return p>0&&p<H1-H0?`<div class="now" style="top:${p*34}px" aria-hidden="true"></div>`:'';})():'';
+  const times=[];for(let h=H0;h<=H1;h++)for(const m of [0,30])if(!(h===H1&&m))times.push(pad(h)+':'+pad(m));
+  // 달력: 이번 달 칸 + 날짜별 예약 수
+  const first=pd(S.month+'-01'),lead=first.getDay(),dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  const cnt={};(S.d.monthRes||[]).forEach(r=>{const k=dayOf(r.start_at);cnt[k]=(cnt[k]||0)+1;});
+  const t0=today(),canPrev=S.month>t0.slice(0,7);
+  const cells=Array.from({length:lead},()=>'<span></span>').join('')+Array.from({length:dim},(_,i)=>{const d=S.month+'-'+pad(i+1),dow=(lead+i)%7;
+    return `<button class="${dow===0?'sun':dow===6?'sat':''} ${d===t0?'today':''}" data-act="day" data-v="${d}" aria-pressed="${S.day===d}" ${d<t0?'disabled':''} aria-label="${Number(S.month.slice(5))}월 ${i+1}일${cnt[d]?' 예약 '+cnt[d]+'건':''}">${i+1}<i>${cnt[d]?cnt[d]+'건':''}</i></button>`;}).join('');
+  return `<div class="field"><span class="lbl">차량</span><div class="chips" role="group" aria-label="차량">${vs.map(x=>`<button class="chip" aria-pressed="${x.id===v.id}" data-act="pickV" data-id="${x.id}">${esc(x.model)} <span class="tiny" style="color:inherit">${esc(x.plate_no.slice(-4))}</span></button>`).join('')}</div></div>
+  <div class="card pad">
+    <div class="row" style="margin-bottom:6px"><button class="icon" style="margin:0" aria-label="이전 달" data-act="mon" data-n="-1" ${canPrev?'':'disabled'}>${ic.back}</button><b style="font-size:17px">${first.getFullYear()}년 ${first.getMonth()+1}월</b><button class="icon" style="margin:0;transform:scaleX(-1)" aria-label="다음 달" data-act="mon" data-n="1">${ic.back}</button></div>
+    <div class="cal">${['일','월','화','수','목','금','토'].map((w,i)=>`<span class="wk ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>
+    <p class="tiny" style="margin:8px 0 0">날짜를 누르면 그날 ${esc(v.model)} 배차표가 아래에 열려요. 숫자는 그날 예약 수예요.</p></div>
+  <div class="card pad" id="dayTl"><div class="row" style="margin-bottom:8px"><b>${/^[오내어]/.test(dayLabel(S.day))?dayLabel(S.day)+' ':''}${md(S.day)}(${wd(S.day)}) · ${esc(v.model)}</b><span class="tiny">${rs.length}건 예약</span></div>
+    <div class="tl" style="--h:${H1-H0}">
+      ${Array.from({length:H1-H0+1},(_,i)=>`<div class="hr" style="top:${i*34}px"><span>${H0+i}</span></div>`).join('')}
+      ${rs.map(r=>{const mine=r.user_id===S.user.id;const can=mine||S.user.role==='admin';return`<button class="blk ${mine?'me':''}" style="top:${pos(r.start_at)*34+1}px;height:${Math.max(18,(pos(r.end_at)-pos(r.start_at))*34-2)}px" ${can&&r.status==='booked'&&new Date(r.start_at)>Date.now()?`data-act="cancelRes" data-id="${r.id}" aria-label="${hm(r.start_at)} 예약 취소"`:'tabindex="-1"'}><b>${hm(r.start_at)}–${hm(r.end_at)} ${esc(r.user_name)}</b><br>${esc(r.purpose)}${r.status==='completed'?' · 완료':''}</button>`;}).join('')}
+      ${pending}${nowLine}
+    </div>
+    <p class="tiny" style="margin:8px 0 0">파란색은 내 예약, 남색은 다른 사람 예약이에요. 내 예약을 누르면 취소할 수 있어요.</p></div>
+  <div class="sec"><h2>새 배차 예약</h2></div>
+  <div class="two"><div class="field"><label for="bs">시작</label><select class="in" id="bs" data-f="start" data-live="1"><option value="">선택</option>${times.map(t=>`<option ${t===st?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="field"><label for="be">종료</label><select class="in" id="be" data-f="end" data-live="1"><option value="">선택</option>${times.slice(1).map(t=>`<option ${t===en?'selected':''}>${t}</option>`).join('')}</select></div></div>
+  <div class="field"><label for="bp">목적</label><input class="in" id="bp" data-f="purpose" value="${esc(f.purpose||'')}" placeholder="예: 판교 거래처 방문"></div>
+  ${errBox()}
+  <button class="btn" data-act="reserve">${md(S.day)}(${wd(S.day)}) ${esc(v.model)} 예약하기</button>`;
+}
+
+/* --- 차량 목록 --- */
+function vCars(){
+  const vs=S.d.vehicles||[];
+  return `${S.user.role==='admin'?'<button class="ghost" data-act="addCar">+ 차량 등록</button>':''}
+  <div class="card">${vs.map(v=>{const js=(S.d.goals[v.id]||[]).map(g=>judge(g,v.odometer_km)).filter(Boolean).sort((a,b)=>a.rank-b.rank||a.urg-b.urg);const w=js[0];
+    return`<button class="li" data-act="openCar" data-id="${v.id}"><div class="row"><b style="font-size:16px">${esc(v.model)}</b>${w&&w.rank<2?`<span class="badge b${w.cls}">${w.label}</span>`:'<span class="badge b4">정상</span>'}</div><span class="small">${esc(v.plate_no)} · ${won(v.odometer_km)} km · 관리 항목 ${js.length}개</span></button>`;}).join('')||'<p class="empty">등록된 차량이 없어요.</p>'}</div>`;
+}
+
+/* --- 차량 상세 --- */
+function vVehicle(){
+  const v=vById(S.vid);if(!v)return errBox()||'<p class="empty">차량을 찾을 수 없어요.</p>';
+  const gs=(S.d.goalsOne||[]).map(g=>({g,j:judge(g,v.odometer_km)})).filter(x=>x.j).sort((a,b)=>a.j.rank-b.j.rank||a.j.urg-b.j.urg);
+  const trips=S.d.trips||[];const tk=trips.reduce((a,t)=>a+t.distance_km,0);
+  return `<div class="card pad"><div class="row"><span class="small">${esc(v.plate_no)}</span><span class="tiny">${dayLabel(dayOf(v.odometer_updated_at))} 갱신</span></div>
+    <div class="big">${won(v.odometer_km)} <span class="small">km</span></div>
+    <div class="two" style="margin-top:10px"><button class="ghost" data-act="tab" data-t="book" data-vid="${v.id}">배차 예약</button><button class="ghost" data-act="newRecord">정비 기록</button></div></div>
+  <div class="sec"><h2>다음 관리</h2>${S.user.role==='admin'?'<button class="link" data-act="addGoal">+ 관리 주기</button>':''}</div>
+  <div class="card">${gs.length?gs.map(({g,j})=>`<div class="li"><div class="row"><b>${esc(g.item)}</b><span class="badge b${j.cls}">${j.label}</span></div>
+    <div class="row small"><span>다음 ${j.next}</span><span>${j.remain}</span></div>
+    <div class="prog"><i style="width:${Math.round(j.frac*100)}%;background:${['var(--red)','var(--yel)','var(--pri)'][j.rank]}"></i></div>
+    <span class="tiny">${[g.interval_months?g.interval_months+'개월':null,g.interval_km?won(g.interval_km)+' km':null].filter(Boolean).join(' · ')}마다 · 마지막 정비 ${g.last_serviced_on||'-'}${g.planned_on?' · 예정일 '+g.planned_on:''}</span>
+    ${j.rank<2?`<div class="two" style="margin-top:6px"><button class="mini p" data-act="newRecord" data-item="${esc(g.item)}">정비 완료 기록</button><button class="mini" data-act="plan" data-id="${g.id}">${g.planned_on?'예정일 변경':'예정일 정하기'}</button></div>`:''}</div>`).join(''):'<p class="empty">관리 주기가 없어요.</p>'}</div>
+  <div class="sec"><h2>정비 기록</h2><span class="tiny">${(S.d.records||[]).length}건</span></div>
+  <div class="card">${(S.d.records||[]).slice(0,6).map(r=>`<div class="li"><div class="row"><b>${esc(r.item)}</b><span class="won">${won(r.cost_won)}원</span></div><span class="small">${r.serviced_on} · ${won(r.odometer_km)} km · 기록 ${esc(r.created_by_name||'-')}</span></div>`).join('')||'<p class="empty">정비 기록이 없어요.</p>'}</div>
+  <div class="sec"><h2>이번 달 운행</h2><span class="tiny">${trips.length}회 · ${won(tk)} km</span></div>
+  <div class="card">${trips.slice().reverse().slice(0,6).map(t=>`<div class="li"><div class="row"><b>${dayLabel(t.trip_date)} · ${esc(t.user_name)}</b><span class="badge ${t.purpose_type==='personal'?'b2':'b3'}">${PUR[t.purpose_type]}</span></div><span class="small">${won(t.start_km)} → ${won(t.end_km)} km (${t.distance_km} km)${t.destination?' · '+esc(t.destination):''}</span></div>`).join('')||'<p class="empty">이번 달 운행 기록이 없어요.</p>'}</div>`;
+}
+
+/* --- 운행일지 작성 --- */
+function vTrip(){
+  const f=S.form;const mine=(S.d.mine||[]).filter(r=>r.status==='booked'&&new Date(r.start_at)<=Date.now());
+  const r=mine.find(x=>x.id===+f.reservation_id);const v=r?vById(r.vehicle_id):null;
+  const dist=isInt(f.start_km)&&isInt(f.end_km)?(+f.end_km)-(+f.start_km):null;
+  return `<div class="field"><span class="lbl">배차 예약</span>${mine.length?`<div class="chips">${mine.map(x=>{const vv=vById(x.vehicle_id)||{};return`<button class="chip" aria-pressed="${+f.reservation_id===x.id}" data-act="pickRes" data-id="${x.id}">${dayLabel(dayOf(x.start_at))} ${hm(x.start_at)} ${esc(vv.model)}</button>`;}).join('')}</div>`:'<p class="small" style="margin:0">운행일지를 쓸 예약이 없어요. 먼저 배차를 예약해 주세요.</p>'}</div>
+  ${v?`<div class="note">${esc(v.model)} · ${esc(v.plate_no)} · 현재 ${won(v.odometer_km)} km · ${esc(r.purpose)}</div>
+  <div class="field"><span class="lbl">운행 목적 (운행기록부 구분)</span><div class="chips">${Object.entries(PUR).map(([k,n])=>`<button class="chip" aria-pressed="${f.purpose_type===k}" data-act="pickPur" data-v="${k}">${n}</button>`).join('')}</div></div>
+  <div class="two"><div class="field"><label for="sk">출발 계기판 (km)</label><input class="in" id="sk" inputmode="numeric" data-f="start_km" data-live="1" value="${esc(f.start_km||'')}"></div>
+  <div class="field"><label for="ek">도착 계기판 (km)</label><input class="in" id="ek" inputmode="numeric" data-f="end_km" data-live="1" value="${esc(f.end_km||'')}"></div></div>
+  <p class="small" id="dist" style="margin:0">${dist!=null?(dist>=0?`주행거리 <b>${won(dist)} km</b> · 저장하면 차량 주행거리가 ${won(Math.max(v.odometer_km,+f.end_km))} km로 바뀌어요`:'도착이 출발보다 작아요'):'출발은 현재 주행거리로 채워져 있어요'}</p>
+  <div class="field"><label for="ds">방문지</label><input class="in" id="ds" data-f="destination" value="${esc(f.destination||'')}" placeholder="예: 판교 거래처"></div>`:''}
+  ${errBox()}`;
+}
+
+/* --- 정비 기록 --- */
+function vRecord(){
+  const f=S.form,v=vById(S.vid);
+  return `<div class="note">${esc(v?.model)} · ${esc(v?.plate_no)} · 현재 ${won(v?.odometer_km)} km</div>
+  <div class="field"><span class="lbl">정비 항목</span><div class="chips">${ITEMS.map(i=>`<button class="chip" aria-pressed="${f.item===i}" data-act="pickItem" data-v="${esc(i)}">${esc(i)}</button>`).join('')}</div></div>
+  <div class="two"><div class="field"><label for="rd">정비 실시일</label><input class="in" id="rd" data-f="serviced_on" value="${esc(f.serviced_on)}" placeholder="YYYY-MM-DD"></div>
+  <div class="field"><label for="rk">당시 주행거리 (km)</label><input class="in" id="rk" inputmode="numeric" data-f="odometer_km" value="${esc(f.odometer_km)}"></div></div>
+  <div class="field"><label for="rc">비용 (원)</label><input class="in" id="rc" inputmode="numeric" data-f="cost_won" value="${esc(f.cost_won||'')}" placeholder="예: 68000"></div>
+  <div class="field"><label for="rm">메모</label><input class="in" id="rm" data-f="memo" value="${esc(f.memo||'')}"></div>
+  <p class="tiny" style="margin:0">저장하면 기록자(${esc(S.user.name)})가 함께 남고, 이 항목의 예정일이 지워지며 다음 관리가 다시 계산돼요.</p>${errBox()}`;
+}
+function vPlan(){
+  const f=S.form;
+  return `<div class="card pad"><b>${esc(f.item)}</b><p class="small" style="margin:4px 0 0">예정일은 알림용 메모예요. 다음 관리 계산은 바뀌지 않고, 정비를 기록하면 자동으로 지워져요.</p></div>
+  <div class="field"><label for="pdx">정비 예정일</label><input class="in" id="pdx" data-f="date" value="${esc(f.date)}" placeholder="YYYY-MM-DD"></div>
+  <div class="chips">${[[3,'3일 뒤'],[7,'1주 뒤'],[14,'2주 뒤']].map(q=>`<button class="chip" aria-pressed="${f.date===addD(today(),q[0])}" data-act="quickPlan" data-d="${q[0]}">${q[1]}</button>`).join('')}</div>${errBox()}`;
+}
+function vAddCar(){
+  const f=S.form;
+  return `<div class="field"><label for="cp">차량 번호</label><input class="in" id="cp" data-f="plate_no" value="${esc(f.plate_no||'')}" placeholder="예: 78라3344"></div>
+  <div class="field"><label for="cm">차종</label><input class="in" id="cm" data-f="model" value="${esc(f.model||'')}" placeholder="예: 그랜저 GN7"></div>
+  <div class="field"><label for="co">현재 주행거리 (km)</label><input class="in" id="co" inputmode="numeric" data-f="odometer_km" value="${esc(f.odometer_km||'')}"></div>${errBox()}`;
+}
+function vAddGoal(){
+  const f=S.form,has=(S.d.records||[]).some(r=>r.item===f.item);
+  return `<div class="field"><span class="lbl">관리 항목</span><div class="chips">${ITEMS.filter(i=>i!=='기타').map(i=>`<button class="chip" aria-pressed="${f.item===i}" data-act="pickItem" data-v="${esc(i)}">${esc(i)}</button>`).join('')}</div></div>
+  <div class="two"><div class="field"><label for="gm">주기 (개월)</label><input class="in" id="gm" inputmode="numeric" data-f="interval_months" value="${esc(f.interval_months||'')}"></div>
+  <div class="field"><label for="gk">주기 (km)</label><input class="in" id="gk" inputmode="numeric" data-f="interval_km" value="${esc(f.interval_km||'')}"></div></div>
+  ${has?'<p class="note" style="margin:0">이 항목의 최근 정비 기록을 기준으로 다음 관리를 계산해요.</p>':`<div class="two"><div class="field"><label for="gb">마지막 정비일</label><input class="in" id="gb" data-f="base_serviced_on" value="${esc(f.base_serviced_on||'')}" placeholder="YYYY-MM-DD"></div><div class="field"><label for="gbk">당시 주행거리</label><input class="in" id="gbk" inputmode="numeric" data-f="base_odometer_km" value="${esc(f.base_odometer_km||'')}"></div></div><p class="tiny" style="margin:0">정비 기록이 없는 항목이라 기준 시점을 입력해요.</p>`}${errBox()}`;
+}
+
+/* --- 내 배차 기록 --- */
+function vMine(){
+  const mine=S.d.mine||[];const st={booked:['b3','예약됨'],completed:['b4','완료'],cancelled:['b2','취소']};
+  return `<span class="tiny">내 배차 ${mine.length}건 · 최신순</span><div class="card">${mine.map(r=>{const v=vById(r.vehicle_id)||{};const s=st[r.status];const past=new Date(r.start_at)<=Date.now();
+    return`<div class="li"><div class="row"><b>${dayLabel(dayOf(r.start_at))} ${hm(r.start_at)}–${hm(r.end_at)}</b><span class="badge ${r.status==='booked'&&past?'b0':s[0]}">${r.status==='booked'&&past?'일지 미작성':s[1]}</span></div><span class="small">${esc(v.model)} · ${esc(v.plate_no)} · ${esc(r.purpose)}</span>
+    ${r.status==='booked'?`<div class="two" style="margin-top:6px">${past?`<button class="mini p" data-act="tripFor" data-id="${r.id}">운행일지 쓰기</button>`:'<span></span>'}${!past?`<button class="mini" data-act="cancelRes" data-id="${r.id}">예약 취소</button>`:''}</div>`:''}</div>`;}).join('')||'<p class="empty">배차 기록이 없어요.</p>'}</div>`;
+}
+
+/* --- 리포트 --- */
+function vReport(){
+  const rows=S.d.ratio||[];const tot=rows.reduce((a,r)=>a+r.total_km,0),used=rows.reduce((a,r)=>a+r.business_km+r.commute_km,0);
+  return `<div class="row"><b style="font-size:16px">${S.year}년 업무사용비율</b><div class="chips"><button class="mini" data-act="year" data-n="-1" aria-label="이전 해">${S.year-1}</button><button class="mini" data-act="year" data-n="1" aria-label="다음 해">${S.year+1}</button></div></div>
+  <div class="card pad"><span class="small">회사 전체</span><div class="big" style="color:var(--pri)">${tot?(used/tot*100).toFixed(1):'0.0'}%</div><span class="tiny">업무용 사용거리 ${won(used)} km / 총 ${won(tot)} km · (일반 업무 + 출퇴근) ÷ 총 주행거리</span></div>
+  <div class="card">${rows.map(r=>{const p=k=>r.total_km?r[k]/r.total_km*100:0;return`<div class="li"><div class="row"><b>${esc(r.model)} · ${esc(r.plate_no)}</b><b style="color:var(--pri)">${(r.business_ratio*100).toFixed(1)}%</b></div>
+    <div class="stack" role="img" aria-label="일반 업무 ${r.business_km} km, 출퇴근 ${r.commute_km} km, 비업무 ${r.personal_km} km"><i style="width:${p('business_km')}%;background:var(--pri)"></i><i style="width:${p('commute_km')}%;background:light-dark(#8FA8F5,#4F6FC4)"></i><i style="width:${p('personal_km')}%;background:light-dark(#E8823A,#F0A060)"></i></div>
+    <span class="tiny"><span class="dot" style="background:var(--pri)"></span>업무 ${won(r.business_km)} · <span class="dot" style="background:light-dark(#8FA8F5,#4F6FC4)"></span>출퇴근 ${won(r.commute_km)} · <span class="dot" style="background:light-dark(#E8823A,#F0A060)"></span>비업무 ${won(r.personal_km)} km · ${r.trips}회</span>
+    <button class="mini" style="margin-top:6px;align-self:flex-start" data-act="csv" data-id="${r.vehicle_id}">운행기록부 CSV</button></div>`;}).join('')||'<p class="empty">차량이 없어요.</p>'}</div>
+  <p class="tiny" style="margin:0">운행기록부는 국세청 업무용승용차 운행기록부 항목 순서로 내려받아요. 세무 신고 전에는 담당 세무사의 확인을 받으세요.</p>${errBox()}`;
+}
+
+/* ================= 렌더 ================= */
+function render(){
+  if(!S.user){app.innerHTML=`<header class="top"><h1>마이카로그 <small>법인 차량 관리</small></h1></header><main>${vAuth()}</main><div class="toast" id="toast" role="status" hidden></div>`;return;}
+  const admin=S.user.role==='admin';
+  const tabs=admin?[['admin','대시보드',ic.home],['book','배차',ic.cal],['cars','차량',ic.car],['report','리포트',ic.chart]]:[['home','홈',ic.home],['book','배차',ic.cal],['cars','차량',ic.car],['mine','내 배차',ic.list]];
+  const v=curView();const sub=!!S.screen;
+  const titles={home:'마이카로그',admin:'대시보드',book:'배차 예약',cars:'회사 차량',mine:'내 배차',report:'리포트',vehicle:(vById(S.vid)||{}).model||'차량',trip:'운행일지 쓰기',record:'정비 기록',plan:'정비 예정일',addCar:'차량 등록',addGoal:'관리 주기 추가'};
+  const views={home:vHome,admin:vAdmin,book:vBook,cars:vCars,mine:vMine,report:vReport,vehicle:vVehicle,trip:vTrip,record:vRecord,plan:vPlan,addCar:vAddCar,addGoal:vAddGoal};
+  const body=S.loading&&!S.d.vehicles?'<p class="small">불러오는 중…</p>':(S.error&&!['book','trip','record','plan','addCar','addGoal','report'].includes(v)?errBox():'')+views[v]();
+  const saveLbl={trip:'운행일지 저장',record:'정비 기록 저장',plan:'예정일 저장',addCar:'차량 등록',addGoal:'관리 주기 저장'}[v];
+  app.innerHTML=`<header class="top">${sub?`<button class="icon" aria-label="뒤로" data-act="back">${ic.back}</button>`:''}<h1>${esc(titles[v])}${!sub?`<small>${esc(S.user.name)} · ${admin?'관리자':'운전자'}</small>`:''}</h1>${!sub?`<button class="icon" style="margin:0 -10px 0 0" aria-label="로그아웃" data-act="logout">${ic.out}</button>`:''}</header>
+  <main aria-busy="${S.loading?'true':'false'}">${body}</main>
+  ${sub&&saveLbl?`<div class="foot"><button class="btn" data-act="save">${saveLbl}</button>${v==='plan'&&S.form.had?'<button class="del" data-act="clearPlan">예정일 지우기</button>':''}</div>`:''}
+  ${!sub?`<nav>${tabs.map(t=>`<button data-act="tab" data-t="${t[0]}" ${t[0]===S.tab?'aria-current="page"':''}>${t[2]}${t[1]}</button>`).join('')}</nav>`:''}
+  <div class="toast" id="toast" role="status" hidden></div>`;
+}
+
+/* ================= 동작 ================= */
+async function run(fn){if(S.busy)return;S.busy=true;try{await fn();}catch(e){if(e instanceof ApiError){S.error=e;render();}else{S.error={code:'ERROR',message:'예상하지 못한 오류가 났어요.'};render();console.error(e);}}finally{S.busy=false;}}
+async function afterLogin(r){
+  S.token=r.access_token;S.user=r.user;S.form={};S.error=null;S.org=await api('GET','/org');
+  await go(S.user.role==='admin'?'admin':'home');flash(`${S.user.name}님으로 로그인했어요.`);
+}
+async function save(){
+  const v=curView(),f=S.form;
+  if(v==='trip'){
+    if(!f.reservation_id)throw new ApiError(422,'VALIDATION_ERROR','배차 예약을 골라 주세요.');
+    if(!f.purpose_type)throw new ApiError(422,'VALIDATION_ERROR','운행 목적을 골라 주세요.');
+    if(!isInt(f.start_km)||!isInt(f.end_km))throw new ApiError(422,'VALIDATION_ERROR','주행거리는 km 단위 정수로 입력해 주세요.');
+    const r=(S.d.mine||[]).find(x=>x.id===+f.reservation_id);
+    const t=await api('POST','/trips',{vehicle_id:r.vehicle_id,reservation_id:r.id,trip_date:dayOf(r.start_at),start_km:+f.start_km,end_km:+f.end_km,purpose_type:f.purpose_type,destination:f.destination||''});
+    await go(S.back||'home');flash(`운행일지를 저장했어요. ${t.distance_km} km · 차량 주행거리 ${won(t.end_km)} km`);
+  }else if(v==='record'){
+    if(!f.item)throw new ApiError(422,'VALIDATION_ERROR','정비 항목을 골라 주세요.');
+    if(!isDate(f.serviced_on))throw new ApiError(422,'VALIDATION_ERROR','정비 실시일은 YYYY-MM-DD 형식이어야 해요.');
+    if(!isInt(f.odometer_km)||!isInt(f.cost_won))throw new ApiError(422,'VALIDATION_ERROR','주행거리와 비용은 정수로 입력해 주세요.');
+    await api('POST',`/vehicles/${S.vid}/records`,{item:f.item,serviced_on:f.serviced_on,odometer_km:+f.odometer_km,cost_won:+f.cost_won,memo:f.memo||''});
+    await go('vehicle');flash(`${f.item} 기록을 저장했어요. 다음 관리가 다시 계산됐어요.`);
+  }else if(v==='plan'){
+    if(!isDate(f.date))throw new ApiError(422,'VALIDATION_ERROR','예정일은 YYYY-MM-DD 형식이어야 해요.');
+    if(f.date<today())throw new ApiError(422,'VALIDATION_ERROR','예정일은 오늘이나 그 이후로 정해 주세요.');
+    await api('PUT',`/goals/${f.id}/plan`,{planned_on:f.date});await go('vehicle');flash(`${f.item} 정비 예정일을 ${f.date}로 정했어요.`);
+  }else if(v==='addCar'){
+    if(!f.plate_no||!f.model||!isInt(f.odometer_km))throw new ApiError(422,'VALIDATION_ERROR','차량 번호, 차종, 주행거리를 모두 입력해 주세요.');
+    const c=await api('POST','/vehicles',{plate_no:f.plate_no,model:f.model,odometer_km:+f.odometer_km});await go('cars');flash(`${c.model} · ${c.plate_no}를 등록했어요.`);
+  }else if(v==='addGoal'){
+    if(!f.item)throw new ApiError(422,'VALIDATION_ERROR','관리 항목을 골라 주세요.');
+    const m=String(f.interval_months||'').trim(),k=String(f.interval_km||'').trim();
+    if((m&&!isInt(m))||(k&&!isInt(k))||(!+m&&!+k))throw new ApiError(422,'VALIDATION_ERROR','주기는 개월이나 km 중 하나 이상을 정수로 입력해 주세요.');
+    const body={item:f.item,interval_months:+m||null,interval_km:+k||null};
+    if(f.base_serviced_on)body.base_serviced_on=f.base_serviced_on;if(isInt(f.base_odometer_km||''))body.base_odometer_km=+f.base_odometer_km;
+    await api('POST',`/vehicles/${S.vid}/goals`,body);await go('vehicle');flash(`${f.item} 관리 주기를 저장했어요.`);
+  }
+}
+
+app.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='authTab'){S.authTab=b.dataset.v;S.error=null;render();}
+  else if(a==='suType'){S.form.suType=b.dataset.v;render();}
+  else if(a==='quick')run(async()=>{S.form={email:b.dataset.e,password:'demo1234'};await afterLogin(await api('POST','/auth/login',{email:b.dataset.e,password:'demo1234'}));});
+  else if(a==='login')run(async()=>afterLogin(await api('POST','/auth/login',{email:S.form.email||'',password:S.form.password||''})));
+  else if(a==='signup')run(async()=>{const f=S.form;
+    if(!f.name||!f.email||String(f.password||'').length<8)throw new ApiError(422,'VALIDATION_ERROR','이름, 이메일, 8자 이상 비밀번호를 입력해 주세요.');
+    const r=f.suType==='admin'?await api('POST','/auth/admin-signup',{org_name:f.org_name||'',name:f.name,email:f.email,password:f.password}):await api('POST','/auth/signup',{invite_code:(f.invite_code||'').trim(),name:f.name,email:f.email,password:f.password});
+    await afterLogin(r);});
+  else if(a==='logout')logout('로그아웃했어요.');
+  else if(a==='tab'){S.form={};const vid=b.dataset.vid?+b.dataset.vid:S.vid;run(()=>go(b.dataset.t,{vid,back:null}));}
+  else if(a==='back'){S.form={};run(()=>go(S.screen==='record'||S.screen==='plan'||S.screen==='addGoal'?'vehicle':S.back||S.tab,{}));}
+  else if(a==='day'){S.day=b.dataset.v;S.error=null;render();document.getElementById('dayTl')?.scrollIntoView({behavior:'smooth',block:'start'});}
+  else if(a==='mon'&&curView()==='book'){const m=addM(S.month+'-01',+b.dataset.n).slice(0,7);const t0=today();S.month=m;S.day=m===t0.slice(0,7)?t0:m+'-01';run(()=>go('book'));}
+  else if(a==='pickV'){S.vid=+b.dataset.id;run(()=>go('book'));}
+  else if(a==='reserve')run(async()=>{const f=S.form,v=vById(S.vid);
+    if(!f.start||!f.end)throw new ApiError(422,'VALIDATION_ERROR','시작과 종료 시각을 골라 주세요.');
+    if(f.end<=f.start)throw new ApiError(422,'VALIDATION_ERROR','종료 시각은 시작 시각보다 뒤여야 해요.');
+    if(!f.purpose)throw new ApiError(422,'VALIDATION_ERROR','목적을 입력해 주세요.');
+    await api('POST','/reservations',{vehicle_id:v.id,start_at:at(S.day,f.start),end_at:at(S.day,f.end),purpose:f.purpose});
+    S.form={};await go('book');flash(`${dayLabel(S.day)} ${f.start}–${f.end} ${v.model}을 예약했어요.`);});
+  else if(a==='cancelRes')run(async()=>{await api('POST',`/reservations/${b.dataset.id}/cancel`);await go(curView());flash('예약을 취소했어요.');});
+  else if(a==='openCar'){S.form={};run(()=>go('vehicle',{vid:+b.dataset.id,back:S.tab}));}
+  else if(a==='tripFor'){const id=+b.dataset.id;run(async()=>{await go('trip',{back:S.tab});const r=S.d.mine.find(x=>x.id===id);const v=vById(r.vehicle_id);S.form={reservation_id:id,start_km:String(v.odometer_km),end_km:'',purpose_type:/퇴근|출근/.test(r.purpose)?'commute':'business',destination:''};render();});}
+  else if(a==='pickRes'){const r=S.d.mine.find(x=>x.id===+b.dataset.id),v=vById(r.vehicle_id);S.form={...S.form,reservation_id:r.id,start_km:String(v.odometer_km)};render();}
+  else if(a==='pickPur'){S.form.purpose_type=b.dataset.v;render();}
+  else if(a==='newRecord'){const v=vById(S.vid);run(()=>go('record',{form:{item:b.dataset.item||'',serviced_on:today(),odometer_km:String(v.odometer_km),cost_won:'',memo:''}}));}
+  else if(a==='pickItem'){S.form.item=b.dataset.v;render();}
+  else if(a==='plan'){const g=S.d.goalsOne.find(x=>x.id===+b.dataset.id);run(()=>go('plan',{form:{id:g.id,item:g.item,date:g.planned_on&&g.planned_on>=today()?g.planned_on:addD(today(),7),had:!!g.planned_on}}));}
+  else if(a==='quickPlan'){S.form.date=addD(today(),+b.dataset.d);render();}
+  else if(a==='clearPlan')run(async()=>{await api('PUT',`/goals/${S.form.id}/plan`,{planned_on:null});await go('vehicle');flash('정비 예정일을 지웠어요.');});
+  else if(a==='addCar')run(()=>go('addCar',{form:{},back:'cars'}));
+  else if(a==='addGoal')run(()=>go('addGoal',{form:{item:''}}));
+  else if(a==='save')run(save);
+  else if(a==='year'){S.year+=+b.dataset.n;run(()=>go('report'));}
+  else if(a==='csv')run(async()=>{const v=vById(b.dataset.id);const text=await api('GET',`/reports/trip-log.csv?vehicle_id=${v.id}&year=${S.year}`);
+    const blob=new Blob(['﻿'+String(text).replace(/^﻿/,'')],{type:'text/csv'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=`운행기록부-${v.plate_no}-${S.year}.csv`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+    try{await navigator.clipboard.writeText(String(text));flash('운행기록부를 내려받았어요. 같은 내용을 클립보드에도 복사했어요.');}catch{flash('운행기록부를 내려받았어요.');}});
+});
+app.addEventListener('input',e=>{
+  const f=e.target.dataset.f;if(!f)return;S.form[f]=e.target.value;
+  if(S.error){S.error=null;const er=app.querySelector('.err');if(er)er.remove();}
+  if(e.target.dataset.live){const keep=e.target.id;const pos=e.target.selectionStart;render();const el=document.getElementById(keep);if(el){el.focus();try{el.setSelectionRange(pos,pos);}catch{}}}
+});
+app.addEventListener('change',e=>{const f=e.target.dataset.f;if(f&&e.target.tagName==='SELECT'){S.form[f]=e.target.value;render();}});
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#pw'))app.querySelector('[data-act=login]')?.click();});
+render();
+}
+</script>
+</body>
+</html>

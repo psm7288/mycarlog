@@ -1,0 +1,16 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 비밀값 (예시 파일만 올린다)
+.env
+!.env.example
+
+# macOS / 편집기
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

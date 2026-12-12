@@ -1,0 +1,16 @@
+[Unit]
+Description=MyCarLog fleet API (FastAPI/uvicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=uc
+WorkingDirectory=/home/uc/mycarlog-api
+EnvironmentFile=/home/uc/mycarlog-api/.env
+# 01uc Apache가 /api/* 를 /* 로 넘기므로 --root-path /api 로 Swagger(/api/docs) 주소를 맞춘다
+ExecStart=/home/uc/mycarlog-api/venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000 --root-path /api --proxy-headers
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

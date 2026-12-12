@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마이카로그 앱</title>
+<meta name="claude:search" content="차량 정비 기록 앱 마이카로그의 동작하는 모바일 화면입니다. 홈에서 밀린 정비, 예약된 정비, 다가오는 정비를 나눠 보고, 소모품별 교체 이력과 고정비·변동비·에너지로 나뉜 차계부를 볼 수 있으며, 정비 예정일을 정하면 예약된 정비로 옮겨지며, 정비를 기록하면 관리 주기에 따라 다음 관리가 자동으로 다시 계산됩니다. 기록, 비용 요약 탭과 관리 주기 설정 화면이 있는 차계부 앱 프로토타입입니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* VOICE: 조용하고 실용적인 개인 차계부 앱. IDEA: 실제 출시된 안드로이드 앱 화면 그대로.
+   PICTURE: 앱 자체. COLOUR: 흰 바탕, 파랑 #2E5BD8 하나, 신호등 세 색. TYPE: Noto Sans KR 4단계.
+   LAYOUT: 상단 바, 스크롤 본문, 하단 탭. 넓은 화면에서는 가운데 480px 기둥. */
+:root{color-scheme:light dark;--bg:light-dark(#F5F6F9,#101217);--card:light-dark(#FFFFFF,#1A1D24);--ink:light-dark(#1A1D24,#ECEEF2);--mute:light-dark(#5B6270,#9AA1AE);--line:light-dark(#E3E6EC,#2A2E38);--pri:light-dark(#2E5BD8,#6F93F0);--priInk:#FFFFFF;--tint:light-dark(#E9EFFC,#1C2740);--tintInk:light-dark(#2147B3,#A9C0FA);--redBg:light-dark(#FDE4E4,#3A1C1C);--red:light-dark(#B42318,#FF9B8F);--yelBg:light-dark(#FEF3C7,#3A2E10);--yel:light-dark(#8A5A00,#F5C76A);--grayBg:light-dark(#ECEEF2,#2A2E38)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;border-inline:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px;padding:16px 18px 12px;background:var(--card);border-bottom:1px solid var(--line);min-height:60px}
+.top h1{margin:0;font-size:19px;font-weight:700;flex:1}
+.icon{width:44px;height:44px;border:none;background:none;display:grid;place-items:center;border-radius:10px;margin-left:-10px}
+.add{width:42px;height:42px;border:none;border-radius:10px;background:var(--pri);color:var(--priInk);display:grid;place-items:center}
+main{flex:1;overflow-y:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.pad{padding:14px 16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.small{font-size:13px;color:var(--mute)}
+.tiny{font-size:12px;color:var(--mute)}
+.big{font-size:28px;font-weight:700;line-height:1.2}
+.btn{height:48px;border:none;border-radius:10px;background:var(--pri);color:var(--priInk);font-weight:700;width:100%}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.ghost{height:44px;border:1px solid light-dark(#C7D5F6,#33476F);background:var(--tint);color:var(--tintInk);border-radius:10px;font-weight:700;width:100%;font-size:15px}
+.del{height:44px;border:1px solid light-dark(#E8B4B4,#5A2A2A);background:var(--card);color:var(--red);border-radius:10px;font-weight:700;width:100%}
+.head{padding:12px 16px;border-bottom:1px solid var(--line)}
+.link{border:none;background:none;color:var(--pri);font-weight:700;font-size:14px;padding:10px 0}
+.goal{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.goal:last-child{border-bottom:none}
+.name{border:none;background:none;padding:0;font-size:16px;font-weight:700;text-align:left}
+.badge{font-size:12px;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap}
+.b0{background:var(--redBg);color:var(--red)}.b3{background:var(--tint);color:var(--tintInk)}.b1{background:var(--yelBg);color:var(--yel)}.b2{background:var(--grayBg);color:var(--mute)}
+.done{margin-top:6px;height:40px;border-radius:8px;font-weight:700;font-size:14px}
+.d0{background:var(--pri);color:var(--priInk);border:1px solid var(--pri)}.d1{background:var(--card);color:var(--tintInk);border:1px solid light-dark(#C7D5F6,#33476F)}
+.rec{width:100%;border:none;border-bottom:1px solid var(--line);background:none;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;text-align:left;gap:10px}
+.rec:last-child{border-bottom:none}
+.won{font-weight:700;white-space:nowrap}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.lbl{font-size:13px;font-weight:500;color:var(--mute)}
+.in{height:46px;border:1px solid light-dark(#C9CED8,#3A3F4B);border-radius:10px;background:var(--card);padding:0 12px;font-size:16px;width:100%}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:38px;padding:0 13px;border-radius:19px;border:1px solid light-dark(#C9CED8,#3A3F4B);background:var(--card);font-size:14px}
+.chip[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--priInk)}
+.note{background:var(--tint);color:var(--tintInk);border-radius:10px;padding:10px 12px;font-size:13px}
+.note b{color:var(--ink)}
+.dark{background:light-dark(#1A1D24,#ECEEF2);color:light-dark(#FFFFFF,#1A1D24);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.dark .tiny{color:light-dark(#C9CED8,#4B5261)}
+.err{background:var(--redBg);color:var(--red);border-radius:10px;padding:10px 12px;font-size:13px}
+.foot{padding:12px 16px 18px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:none;background:none;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mute)}
+nav button[aria-current=page]{color:var(--pri);font-weight:700}
+.bar{height:6px;background:var(--grayBg);border-radius:3px}.bar i{display:block;height:6px;background:var(--pri);border-radius:3px}
+.toast{position:absolute;left:16px;right:16px;bottom:86px;background:light-dark(#1A1D24,#ECEEF2);color:light-dark(#FFFFFF,#1A1D24);border-radius:12px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgb(0 0 0/.18);transition:opacity .2s}
+details.sim{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--mute)}
+details.sim summary{cursor:pointer;min-height:28px}
+.simg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.simg button{height:38px;border:1px solid var(--line);background:var(--card);border-radius:8px;font-size:13px}
+.empty{padding:22px 16px;text-align:center;font-size:14px;color:var(--mute)}
+:root{--c1:light-dark(#1F3A8A,#8FA8F5);--c2:light-dark(#5B86F0,#4F6FC4);--c3:light-dark(#E8823A,#F0A060)}
+.prog{height:6px;background:var(--grayBg);border-radius:3px;overflow:hidden;margin:4px 0 2px}.prog i{display:block;height:100%;border-radius:3px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--grayBg);border-radius:10px;padding:3px}
+.seg button{height:38px;border:none;background:none;border-radius:8px;font-size:14px;color:var(--mute)}.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.pill{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:18px;background:var(--card);font-size:14px;font-weight:500}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--grayBg);margin:14px 0 12px}.stack i{display:block;height:100%}
+.leg{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:15px}.leg .dot{width:9px;height:9px;border-radius:5px;flex:none}.leg .pct{font-size:13px;color:var(--mute)}.leg b{margin-left:auto}
+.mon{display:flex;align-items:center;justify-content:center;gap:4px}.mon b{font-size:16px;min-width:120px;text-align:center}
+.tx{width:100%;border:none;border-bottom:1px solid var(--line);background:none;padding:11px 16px;display:flex;align-items:center;gap:12px;text-align:left}.tx:last-child{border-bottom:none}
+.tx .day{width:34px;flex:none;text-align:center;font-size:13px;color:var(--mute);line-height:1.2}.tx .day b{display:block;font-size:17px;color:var(--ink)}
+.tag{font-size:11px;padding:1px 6px;border-radius:5px;background:var(--grayBg);color:var(--mute);margin-left:4px;font-weight:500}
+.hist{padding:12px 16px;border-bottom:1px solid var(--line)}.hist:last-child{border-bottom:none}
+.sec{display:flex;align-items:baseline;gap:8px;padding:2px 2px 0}.sec h2{margin:0;font-size:15px;font-weight:700}
+.over{border-color:light-dark(#F1C4C0,#5A2A2A)}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}.acts .done{margin-top:0}
+.plan{font-size:12px;color:var(--tintInk);background:var(--tint);border-radius:6px;padding:3px 8px;align-self:flex-start}
+.plan.miss{color:var(--red);background:var(--redBg)}
+.res{border-color:light-dark(#C7D5F6,#33476F)}.dday{font-size:20px;font-weight:700;color:var(--pri)}
+</style>
+<div class="app" id="app"><div class="top"><h1>마이카로그</h1></div><main><p class="small">불러오는 중…</p></main></div>
+
+<script>
+{
+const ITEMS=['엔진오일 교체','타이어 위치 교환','와이퍼 교체','브레이크 패드 교체','에어컨 필터 교체','기타'];
+const DAY=86400000;
+const pd=s=>{const a=String(s).split('-').map(Number);return Date.UTC(a[0],a[1]-1,a[2]);};
+const fd=t=>new Date(t).toISOString().slice(0,10);
+const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s))&&!isNaN(pd(s))&&fd(pd(s))===s;
+const isInt=s=>/^\d+$/.test(String(s).trim());
+const addDays=(s,n)=>fd(pd(s)+n*DAY);
+const addMonths=(s,n)=>{const d=new Date(pd(s)),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return fd(d.getTime());};
+const won=n=>Number(n).toLocaleString('ko-KR');
+const md=s=>Number(s.slice(5,7))+'/'+Number(s.slice(8,10));
+const wd=s=>'일월화수목금토'[new Date(pd(s)).getUTCDay()];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS={fixed:{n:'고정비',c:'var(--c1)',subs:['보험','자동차세','할부·리스','주차 정기권']},var:{n:'변동비',c:'var(--c2)',subs:['정비','세차','주차','통행료','기타']},energy:{n:'에너지',c:'var(--c3)',subs:['주유','충전']}};
+const addMon=(ym,n)=>{const d=new Date(pd(ym+'-01'));d.setUTCMonth(d.getUTCMonth()+n);return fd(d.getTime()).slice(0,7);};
+const span=(m,k)=>[m?m+'개월':null,k?won(k)+' km':null].filter(Boolean).join(' · ');
+
+function evaluate(m,k,last,odo,today){
+  const nDate=m?addMonths(last.date,m):null,nKm=k?last.km+k:null;
+  const days=nDate?Math.round((pd(nDate)-pd(today))/DAY):null,kmL=nKm!==null?nKm-odo:null;
+  const nd=days!==null?days/30:Infinity,nk=kmL!==null?kmL/500:Infinity;
+  let rank=2,label='예정';
+  if((days!==null&&days<=0)||(kmL!==null&&kmL<=0)){rank=0;label='기준 도달';}
+  else if((days!==null&&days<=30)||(kmL!==null&&kmL<=500)){rank=1;label='임박';}
+  const remain=nd<=nk?(days>0?days+'일 남음':days===0?'오늘':(-days)+'일 지남'):(kmL>0?won(kmL)+' km 남음':kmL===0?'도달':won(-kmL)+' km 초과');
+  const fm=nDate?(pd(today)-pd(last.date))/Math.max(1,pd(nDate)-pd(last.date)):0,fk=k?(odo-last.km)/k:0;
+  return{rank,label,remain,frac:Math.max(0,Math.min(1,Math.max(fm,fk))),urg:Math.min(nd,nk),next:[nDate,nKm!==null?won(nKm)+' km':null].filter(Boolean).join(' 또는 ')};
+}
+function initial(){return{screen:'home',back:'home',today:'2026-11-30',odo:45200,odoAt:'2026-11-28',
+  records:[{id:1,item:'엔진오일 교체',date:'2026-11-10',km:45050,cost:68000,memo:'합성유 4L, 필터 포함'},{id:2,item:'브레이크 패드 교체',date:'2026-09-02',km:42300,cost:120000,memo:''},{id:3,item:'에어컨 필터 교체',date:'2026-06-15',km:39800,cost:25000,memo:''},{id:4,item:'와이퍼 교체',date:'2026-05-25',km:38900,cost:18000,memo:''},{id:5,item:'타이어 위치 교환',date:'2026-03-20',km:35600,cost:30000,memo:''}],
+  cycles:[{item:'와이퍼 교체',months:6,km:null,active:true,baseDate:'',baseKm:null,planned:''},{item:'타이어 위치 교환',months:null,km:10000,active:true,baseDate:'',baseKm:null,planned:''},{item:'엔진오일 교체',months:12,km:10000,active:true,baseDate:'',baseKm:null,planned:''}],
+  expenses:[{id:101,date:'2026-11-25',cat:'fixed',sub:'주차 정기권',amount:80000,memo:''},{id:102,date:'2026-11-18',cat:'energy',sub:'주유',amount:58000,memo:'휘발유 35L'},{id:103,date:'2026-11-12',cat:'var',sub:'세차',amount:15000,memo:''},{id:104,date:'2026-11-05',cat:'energy',sub:'주유',amount:62000,memo:'휘발유 37L'},{id:105,date:'2026-10-21',cat:'energy',sub:'주유',amount:60000,memo:''},{id:106,date:'2026-10-25',cat:'fixed',sub:'주차 정기권',amount:80000,memo:''},{id:107,date:'2026-10-09',cat:'var',sub:'통행료',amount:12400,memo:''}],
+  recView:'items',costMonth:'',histItem:'',form:null,cform:null,pform:null,eform:null,odoIn:'',error:'',nextId:200};}
+let S=initial(),toastTimer=null;
+const dday=s=>{const n=Math.round((pd(s)-pd(S.today))/DAY);return n===0?'D-DAY':'D-'+n;};
+const app=document.getElementById('app');
+
+const lastOf=(item,recs,ex)=>recs.filter(r=>r.item===item&&r.id!==ex).sort((a,b)=>pd(b.date)-pd(a.date)||b.km-a.km)[0]||null;
+const baseOf=c=>{const r=lastOf(c.item,S.records);if(r)return{date:r.date,km:r.km,src:'r'};if(c.baseDate)return{date:c.baseDate,km:c.baseKm||0,src:'b'};return null;};
+const ic={
+  back:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  plus:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  home:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+  list:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+  won:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 12 4-10 4 10 4-12M3 11h18M3 14h18"/></svg>'
+};
+
+function goals(){
+  return S.cycles.filter(c=>c.active).map(c=>{const last=baseOf(c);if(!last)return null;const e=evaluate(c.months,c.km,last,S.odo,S.today);
+    const reserved=!!c.planned&&pd(c.planned)>=pd(S.today),missed=e.rank<2&&!!c.planned&&pd(c.planned)<pd(S.today);
+    return{...e,item:c.item,planned:c.planned,reserved,missed,cyc:span(c.months,c.km)+'마다 · 마지막 정비 '+last.date+' · '+won(last.km)+' km'+(last.src==='b'?' (직접 입력)':'')};})
+    .filter(Boolean).sort((a,b)=>a.rank-b.rank||(a.reserved-b.reserved)||a.urg-b.urg);
+}
+
+function vHome(){
+  const g=goals(),over=g.filter(x=>x.rank===0&&!x.reserved),res=g.filter(x=>x.reserved).sort((a,b)=>pd(a.planned)-pd(b.planned)),up=g.filter(x=>x.rank>0&&!x.reserved);
+  return `<div class="card pad">
+    <div class="row tiny"><span>내 차량</span><span>${S.odoAt} 갱신</span></div>
+    <div style="font-size:17px;font-weight:700;margin-top:6px">아반떼 CN7</div>
+    <div class="big">${won(S.odo)} <span class="small">km</span></div>
+    <button class="ghost" style="margin-top:10px" data-act="odo">주행거리 입력</button></div>
+  ${over.length?`<div class="sec"><h2>밀린 정비</h2><span class="tiny">예정일 없음 ${over.length}건</span></div>
+  <div class="card over">${over.map(x=>`<div class="goal"><div class="row"><button class="name" data-act="editCycle" data-item="${esc(x.item)}">${esc(x.item)}</button><span class="badge b0">기준 도달</span></div>
+    <div class="row" style="font-size:13px"><span>다음 ${x.next}</span><span>${x.remain}</span></div>
+    <div class="prog"><i style="width:${Math.round(x.frac*100)}%;background:var(--red)"></i></div>
+    <div class="tiny">${esc(x.cyc)}</div>
+    ${x.missed?`<span class="plan miss">예정일 ${x.planned} 지남 · 아직 정비 기록 없음</span>`:''}
+    <div class="acts"><button class="done d0" data-act="doneRec" data-item="${esc(x.item)}">정비 완료 기록</button><button class="done d1" data-act="plan" data-item="${esc(x.item)}">예정일 정하기</button></div></div>`).join('')}</div>`:''}
+  ${res.length?`<div class="sec"><h2>예약된 정비</h2><span class="tiny">예정일 순 ${res.length}건</span></div>
+  <div class="card res">${res.map(x=>`<div class="goal"><div class="row"><span class="dday">${dday(x.planned)}</span><span class="badge b${x.rank}">${x.label}</span></div>
+    <div class="row"><button class="name" data-act="editCycle" data-item="${esc(x.item)}">${esc(x.item)}</button><span style="font-size:14px;font-weight:700">${x.planned} (${wd(x.planned)})</span></div>
+    <div class="tiny">관리 기준 ${x.next} · ${x.remain}</div>
+    <div class="acts"><button class="done d0" data-act="doneRec" data-item="${esc(x.item)}">정비 완료 기록</button><button class="done d1" data-act="plan" data-item="${esc(x.item)}">예정일 변경</button></div></div>`).join('')}</div>`:''}
+  <div class="sec"><h2>다가오는 정비</h2><span class="tiny">임박·예정 ${up.length}건</span><button class="link" style="margin-left:auto;padding:0" data-act="newCycle">+ 관리 항목 추가</button></div>
+  <div class="card">${up.length?up.map(x=>`<div class="goal"><div class="row"><button class="name" data-act="editCycle" data-item="${esc(x.item)}">${esc(x.item)}</button><span class="badge b${x.rank}">${x.label}</span></div>
+    <div class="row" style="font-size:13px"><span>다음 ${x.next}</span><span>${x.remain}</span></div>
+    <div class="prog"><i style="width:${Math.round(x.frac*100)}%;background:${x.rank===1?'var(--yel)':'var(--pri)'}"></i></div>
+    <div class="tiny">${esc(x.cyc)}</div>
+    ${x.missed?`<span class="plan miss">예정일 ${x.planned} 지남 · 아직 정비 기록 없음</span>`:''}
+    ${x.rank===1?`<div class="acts"><button class="done d1" data-act="doneRec" data-item="${esc(x.item)}">정비 완료 기록</button><button class="done d1" data-act="plan" data-item="${esc(x.item)}">예정일 정하기</button></div>`:''}</div>`).join('')
+  :'<p class="empty">다가오는 정비가 없어요.</p>'}</div>
+  <details class="sim"><summary>시연용: 날짜 넘기기 · 주행하기 (오늘 ${S.today})</summary>
+    <div class="simg"><button data-act="sim" data-d="1">+1일</button><button data-act="sim" data-d="7">+7일</button><button data-act="sim" data-d="30">+30일</button>
+    <button data-act="sim" data-k="100">+100 km</button><button data-act="sim" data-k="500">+500 km</button><button data-act="sim" data-k="1000">+1,000 km</button></div>
+    <button class="del" style="margin-top:8px;height:38px;font-size:13px" data-act="reset">처음 상태로 되돌리기</button></details>`;
+}
+function vRecords(){
+  const seg=`<div class="seg" role="group" aria-label="보기 방식"><button data-act="seg" data-v="items" aria-pressed="${S.recView==='items'}">항목별 교체 이력</button><button data-act="seg" data-v="all" aria-pressed="${S.recView==='all'}">전체 기록</button></div>`;
+  if(S.recView==='all'){
+    const r=S.records.slice().sort((a,b)=>pd(b.date)-pd(a.date)||b.id-a.id);
+    return seg+`<span class="tiny">정비 실시일 최신순 · ${r.length}건</span>
+    <div class="card">${r.length?r.map(x=>`<button class="rec" data-act="editRec" data-id="${x.id}"><span><b style="display:block;font-size:16px">${esc(x.item)}</b><span class="tiny">${x.date} · ${won(x.km)} km</span></span><span class="won">${won(x.cost)}원</span></button>`).join(''):'<p class="empty">아직 기록이 없어요. + 버튼으로 첫 기록을 추가해 보세요.</p>'}</div>`;
+  }
+  const items=ITEMS.filter(i=>i!=='기타'||S.records.some(r=>r.item===i)).map(i=>{
+    const rs=S.records.filter(r=>r.item===i),c=S.cycles.find(x=>x.item===i),base=c?baseOf(c):null,e=c&&base?evaluate(c.months,c.km,base,S.odo,S.today):null;
+    const last=lastOf(i,S.records);
+    return{i,n:rs.length,last,e,c};
+  }).sort((a,b)=>(b.e?1:0)-(a.e?1:0)||(a.e&&b.e?a.e.rank-b.e.rank||a.e.urg-b.e.urg:0)||b.n-a.n);
+  return seg+`<span class="tiny">소모품별 교체 주기와 이력이에요. 항목을 누르면 지난 교체 이력을 볼 수 있어요.</span>
+  <div class="card">${items.map(x=>`<button class="rec" style="flex-direction:column;align-items:stretch;gap:2px" data-act="hist" data-item="${esc(x.i)}">
+    <span class="row"><b style="font-size:16px">${esc(x.i)}</b><span class="small">${x.e?x.e.remain:(x.c?'기준 시점 필요':'주기 없음')}</span></span>
+    ${x.e?`<span class="prog"><i style="width:${Math.round(x.e.frac*100)}%;background:${['var(--red)','var(--yel)','var(--pri)'][x.e.rank]}"></i></span>`:''}
+    <span class="tiny">${x.last?'마지막 교체 '+x.last.date+' · ':'교체 기록 없음 · '}교체 ${x.n}회${x.c?' · '+span(x.c.months,x.c.km)+'마다':''}</span></button>`).join('')}</div>`;
+}
+function vHist(){
+  const it=S.histItem,c=S.cycles.find(x=>x.item===it),base=c?baseOf(c):null,e=c&&base?evaluate(c.months,c.km,base,S.odo,S.today):null;
+  const rs=S.records.filter(r=>r.item===it).sort((a,b)=>pd(b.date)-pd(a.date)||b.km-a.km);
+  const tot=rs.reduce((a,r)=>a+r.cost,0);
+  const gap=(a,b)=>{const dd=Math.round((pd(a.date)-pd(b.date))/DAY);return`이전 교체 후 ${dd>=60?Math.round(dd/30.44)+'개월':dd+'일'} · ${won(a.km-b.km)} km`;};
+  return `<div class="card pad">
+    <div class="row"><b style="font-size:18px">${esc(it)}</b>${e?`<span class="badge b${e.rank}">${e.label}</span>`:''}</div>
+    ${e?`<div class="row small" style="margin-top:6px"><span>다음 ${e.next}</span><span>${e.remain}</span></div><div class="prog"><i style="width:${Math.round(e.frac*100)}%;background:${['var(--red)','var(--yel)','var(--pri)'][e.rank]}"></i></div><div class="tiny">${span(c.months,c.km)}마다 교체</div>`
+      :`<p class="tiny" style="margin:6px 0 0">${c?'기준이 되는 마지막 정비가 없어요.':'관리 주기가 없어 교체 시기를 계산하지 않아요.'}</p>`}
+    <p class="tiny" style="margin:8px 0 0">주행 습관이나 도로 사정에 따라 실제로 교체가 필요한 시기는 다를 수 있어요.</p>
+    <div class="acts" style="margin-top:10px"><button class="done d0" data-act="histAdd">교체 이력 등록하기</button>${it!=='기타'?`<button class="done d1" data-act="editCycle" data-item="${esc(it)}">${c?'주기 수정':'주기 설정'}</button>`:''}</div></div>
+  <div class="sec"><h2>교체 이력</h2><span class="tiny">${rs.length}회 · 누적 ${won(tot)}원</span></div>
+  <div class="card">${rs.length?rs.map((r,k)=>`<button class="rec" style="flex-direction:column;align-items:stretch;gap:2px" data-act="editRec" data-id="${r.id}" data-from="hist">
+    <span class="row"><b>${r.date}</b><span class="won">${won(r.cost)}원</span></span>
+    <span class="tiny">${won(r.km)} km${rs[k+1]?' · '+gap(r,rs[k+1]):' · 첫 기록'}${r.memo?' · '+esc(r.memo):''}</span></button>`).join(''):'<p class="empty">아직 교체 이력이 없어요.</p>'}</div>`;
+}
+function ledger(ym){
+  const tx=S.records.filter(r=>r.date.slice(0,7)===ym).map(r=>({kind:'rec',id:r.id,date:r.date,cat:'var',sub:'정비',title:r.item,amount:r.cost}))
+    .concat(S.expenses.filter(x=>x.date.slice(0,7)===ym).map(x=>({kind:'exp',id:x.id,date:x.date,cat:x.cat,sub:x.sub,title:x.sub+(x.memo?' · '+x.memo:''),amount:x.amount})));
+  return tx.sort((a,b)=>pd(b.date)-pd(a.date)||b.id-a.id);
+}
+function vCosts(){
+  const ym=S.costMonth||S.today.slice(0,7),tx=ledger(ym),tot=tx.reduce((a,t)=>a+t.amount,0);
+  const by={fixed:0,var:0,energy:0};tx.forEach(t=>by[t.cat]+=t.amount);
+  const pct=k=>tot?Math.round(by[k]/tot*100):0;
+  const months=[];for(let i=5;i>=0;i--){const k=addMon(ym,-i);months.push([k,ledger(k).reduce((a,t)=>a+t.amount,0)]);}
+  const mMax=Math.max(1,...months.map(m=>m[1]));
+  return `<div class="mon"><button class="icon" style="margin:0" aria-label="이전 달" data-act="mon" data-n="-1">${ic.back}</button><b>${ym.replace('-','년 ')}월</b><button class="icon" style="margin:0;transform:scaleX(-1)" aria-label="다음 달" data-act="mon" data-n="1">${ic.back}</button></div>
+  <div class="card pad">
+    <div class="row"><b style="font-size:18px">차계부</b><button class="pill" data-act="newExp">+ 등록</button></div>
+    <div style="font-size:15px;margin-top:10px">${Number(ym.slice(5))}월 차량 유지비</div>
+    <div class="big" style="color:var(--pri)">${won(tot)} <span style="font-size:16px;font-weight:500">원</span></div>
+    <div class="stack">${Object.keys(CATS).map(k=>by[k]?`<i style="width:${by[k]/tot*100}%;background:${CATS[k].c}"></i>`:'').join('')}</div>
+    ${Object.keys(CATS).map(k=>`<div class="leg"><span class="dot" style="background:${CATS[k].c}"></span>${CATS[k].n}<span class="pct">${pct(k)}%</span><b class="won">${won(by[k])}원</b></div>`).join('')}
+    <p class="tiny" style="margin:8px 0 0">정비 비용은 정비 기록에서 변동비로 자동으로 들어와요.</p></div>
+  <div class="card pad"><b style="font-size:15px">월별 유지비</b>
+    <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;height:130px;margin-top:10px">
+    ${months.map(m=>`<div style="display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><span class="tiny" style="font-size:11px">${m[1]?Math.round(m[1]/1000)+'천':''}</span><i style="display:block;width:100%;max-width:32px;height:${Math.max(2,Math.round(m[1]/mMax*80))}px;background:${m[0]===ym?'var(--pri)':'var(--grayBg)'};border-radius:4px"></i><span class="tiny" style="font-size:11px">${Number(m[0].slice(5))}월</span></div>`).join('')}</div></div>
+  <div class="sec"><h2>거래 내역</h2><span class="tiny">${tx.length}건</span></div>
+  <div class="card">${tx.length?tx.map(t=>`<button class="tx" data-act="${t.kind==='rec'?'editRec':'editExp'}" data-id="${t.id}" data-from="costs"><span class="day"><b>${Number(t.date.slice(8))}</b>${wd(t.date)}</span>
+    <span style="flex:1"><span style="display:block;font-size:15px;font-weight:500">${esc(t.title)}</span><span class="tiny">${CATS[t.cat].n} · ${esc(t.sub)}${t.kind==='rec'?'<span class="tag">정비 기록</span>':''}</span></span><b class="won">${won(t.amount)}원</b></button>`).join('')
+    :'<p class="empty">이 달의 거래 내역이 없어요.</p>'}</div>`;
+}
+function vExpense(){
+  const f=S.eform;
+  return `<div class="field"><span class="lbl">분류</span><div class="chips">${Object.keys(CATS).map(k=>`<button class="chip" aria-pressed="${f.cat===k}" data-act="pickCat" data-c="${k}">${CATS[k].n}</button>`).join('')}</div></div>
+  <div class="field"><span class="lbl">세부 항목</span><div class="chips">${CATS[f.cat].subs.filter(x=>x!=='정비').map(x=>`<button class="chip" aria-pressed="${f.sub===x}" data-act="pickSub" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+  ${f.cat==='var'?'<span class="tiny">정비 비용은 정비 기록으로 등록하면 여기에 자동으로 들어와요.</span>':''}</div>
+  <div class="two"><div class="field"><label for="eDate">날짜</label><input class="in" id="eDate" data-f="eform.date" value="${esc(f.date)}" placeholder="YYYY-MM-DD"></div>
+  <div class="field"><label for="eAmt">금액 (원)</label><input class="in" id="eAmt" inputmode="numeric" data-f="eform.amount" value="${esc(f.amount)}" placeholder="예: 58000"></div></div>
+  <div class="field"><label for="eMemo">메모</label><input class="in" id="eMemo" data-f="eform.memo" value="${esc(f.memo)}" placeholder="예: 휘발유 35L"></div>`;
+}
+function vOdo(){
+  return `<div class="card pad row"><span class="small">현재 기록된 주행거리</span><b>${won(S.odo)} km</b></div>
+  <div class="field"><label for="odoIn">새 주행거리 (km)</label><input class="in" id="odoIn" inputmode="numeric" data-f="odoIn" value="${esc(S.odoIn)}"><span class="tiny">현재 기록보다 큰 값을 입력</span></div>`;
+}
+function vPlan(){
+  const f=S.pform,c=S.cycles.find(x=>x.item===f.item),g=goals().find(x=>x.item===f.item);
+  return `<div class="card pad"><div class="row"><b style="font-size:16px">${esc(f.item)}</b>${g?`<span class="badge b${g.rank}">${g.label}</span>`:''}</div>
+    <div class="tiny" style="margin-top:4px">다음 관리 ${g?g.next:'-'} · ${g?g.remain:''}</div></div>
+  <div class="field"><label for="pDate">정비 예정일</label><input class="in" id="pDate" data-f="pform.date" value="${esc(f.date)}" placeholder="YYYY-MM-DD"></div>
+  <div class="chips">${[[3,'3일 뒤'],[7,'1주 뒤'],[14,'2주 뒤'],[30,'한 달 뒤']].map(q=>`<button class="chip" aria-pressed="${f.date===addDays(S.today,q[0])}" data-act="quick" data-d="${q[0]}">${q[1]}</button>`).join('')}</div>
+  <p class="note" style="margin:0">예정일을 정하면 홈의 '예약된 정비'로 옮겨져요. 다음 관리 계산은 바꾸지 않고, 정비를 기록하면 예정일이 지워지며 '다가오는 정비'로 돌아가요. 예정일이 지나도 기록이 없으면 원래 구역으로 돌아가 '예정일 지남'이 표시돼요.</p>`;
+}
+function recPreview(){
+  const f=S.form,c=S.cycles.find(x=>x.item===f.item);
+  if(f.item==='기타')return'<p class="tiny">기타 항목은 관리 주기와 연결되지 않고 비용 집계에만 들어가요.</p>';
+  if(!c)return`<button class="ghost" style="text-align:left;padding:0 12px;font-size:14px" data-act="cycleFromRec">이 항목은 관리 주기가 없어요 · 관리 주기 설정하기 →</button>`;
+  let t;
+  if(!isDate(f.date)||!isInt(f.km))t='날짜와 주행거리를 입력하면 다음 관리를 계산해요.';
+  else{const p=lastOf(f.item,S.records,f.id);
+    t=p&&pd(f.date)<pd(p.date)?`더 최근 기록(${p.date})이 있어서 다음 관리는 그대로예요.`:`저장하면 다음 관리 → <b>${evaluate(c.months,c.km,{date:f.date,km:+f.km},Math.max(S.odo,+f.km),S.today).next}</b>`;}
+  return`<div class="note"><div style="font-size:12px;font-weight:700">관리 주기 ${span(c.months,c.km)}</div>${t}</div>`;
+}
+function vRecord(){
+  const f=S.form;
+  return `<div class="field"><span class="lbl">정비 항목</span><div class="chips">${ITEMS.map(i=>`<button class="chip" aria-pressed="${f.item===i}" data-act="pickRec" data-item="${esc(i)}">${esc(i)}</button>`).join('')}</div></div>
+  <div id="pv">${recPreview()}</div>
+  <div class="two"><div class="field"><label for="rDate">정비 실시일</label><input class="in" id="rDate" data-f="form.date" value="${esc(f.date)}" placeholder="YYYY-MM-DD"></div>
+  <div class="field"><label for="rKm">당시 주행거리 (km)</label><input class="in" id="rKm" inputmode="numeric" data-f="form.km" value="${esc(f.km)}"></div></div>
+  <div class="field"><label for="rCost">비용 (원)</label><input class="in" id="rCost" inputmode="numeric" data-f="form.cost" value="${esc(f.cost)}" placeholder="예: 68000"></div>
+  <div class="field"><label for="rMemo">메모</label><input class="in" id="rMemo" data-f="form.memo" value="${esc(f.memo)}"></div>`;
+}
+function cyclePreview(){
+  const f=S.cform,r=lastOf(f.item,S.records);
+  const base=r?{date:r.date,km:r.km}:(isDate(f.baseDate)&&isInt(f.baseKm)?{date:f.baseDate,km:+f.baseKm}:null);
+  const m=isInt(f.months)?+f.months:0,k=isInt(f.km)?+f.km:0;
+  if(!base||!(m||k))return`<span class="tiny">다음 관리</span><b style="font-size:17px">-</b><span class="tiny">주기와 마지막 정비를 입력하면 계산해요.</span>`;
+  const e=evaluate(m,k,base,S.odo,S.today);
+  return`<span class="tiny">다음 관리</span><b style="font-size:17px">${e.next}</b><span class="tiny">지금 상태: ${e.label} · ${e.remain}</span>`;
+}
+function vCycle(){
+  const f=S.cform,r=lastOf(f.item,S.records);
+  const opts=f.editing?[f.item]:ITEMS.filter(i=>i!=='기타'&&!S.cycles.some(c=>c.item===i));
+  return `<div class="field"><span class="lbl">관리 항목</span><div class="chips">${opts.map(i=>`<button class="chip" aria-pressed="${f.item===i}" data-act="pickCyc" data-item="${esc(i)}">${esc(i)}</button>`).join('')}</div></div>
+  <div class="field"><span class="lbl">교체 주기</span><div class="two">
+    <div class="field"><label for="cM" class="tiny">개월</label><input class="in" id="cM" inputmode="numeric" data-f="cform.months" value="${esc(f.months)}" placeholder="예: 6"></div>
+    <div class="field"><label for="cK" class="tiny">km</label><input class="in" id="cK" inputmode="numeric" data-f="cform.km" value="${esc(f.km)}" placeholder="예: 10000"></div></div>
+    <span class="note">개월과 km 중 하나 이상 입력해야 해요. 둘 다 넣으면 먼저 오는 쪽이 기준이에요.</span></div>
+  <div class="field"><span class="lbl">기준이 되는 마지막 정비</span>
+  ${r?`<div class="card pad row"><b>${r.date} · ${won(r.km)} km</b><span class="tiny">정비 기록에서</span></div>`
+   :`<div class="two"><input class="in" aria-label="마지막 정비일" data-f="cform.baseDate" value="${esc(f.baseDate)}" placeholder="YYYY-MM-DD"><input class="in" aria-label="마지막 정비 주행거리" inputmode="numeric" data-f="cform.baseKm" value="${esc(f.baseKm)}" placeholder="당시 km"></div><span class="tiny">정비 기록이 없어서 마지막으로 정비한 시점을 직접 입력해요.</span>`}</div>
+  <div class="dark" id="cpv">${cyclePreview()}</div>
+  <label class="row" style="font-weight:500;min-height:44px">사용 중<input type="checkbox" data-f="cform.active" ${f.active?'checked':''} style="width:22px;height:22px;accent-color:var(--pri)"></label>`;
+}
+
+function render(){
+  const s=S.screen,tab=['home','records','costs'].includes(s);
+  const titles={home:'마이카로그',records:'기록 · 교체 이력',costs:'차계부',record:'정비 기록',cycle:'관리 주기',odo:'주행거리 입력',plan:'정비 예정일',hist:'교체 이력',expense:'차계부 등록'};
+  const body={home:vHome,records:vRecords,costs:vCosts,record:vRecord,cycle:vCycle,odo:vOdo,plan:vPlan,hist:vHist,expense:vExpense}[s]();
+  const canDel=(s==='record'&&S.form.id)||(s==='cycle'&&S.cform.editing)||(s==='plan'&&S.pform.had)||(s==='expense'&&S.eform.id);
+  const saveDis=s==='cycle'&&!S.cform.months.trim()&&!S.cform.km.trim();
+  app.innerHTML=`<header class="top">${tab?'':`<button class="icon" aria-label="뒤로" data-act="back">${ic.back}</button>`}<h1>${titles[s]}</h1>${s==='records'?`<button class="add" aria-label="정비 기록 추가" data-act="newRec">${ic.plus}</button>`:''}</header>
+  <main>${body}${S.error?`<div class="err" role="alert">${esc(S.error)}</div>`:''}</main>
+  ${tab?`<nav>${[['home','홈',ic.home],['records','기록',ic.list],['costs','차계부',ic.won]].map(t=>`<button data-act="tab" data-t="${t[0]}" ${t[0]===s?'aria-current="page"':''}>${t[2]}${t[1]}</button>`).join('')}</nav>`
+  :s==='hist'?'':`<div class="foot"><button class="btn" data-act="save" id="saveBtn" ${saveDis?'disabled':''}>저장</button>${canDel?`<button class="del" data-act="remove">${s==='plan'?'예정일 지우기':'삭제'}</button>`:''}</div>`}
+  <div class="toast" id="toast" role="status" hidden></div>`;
+}
+function flash(msg){clearTimeout(toastTimer);const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.hidden=false;toastTimer=setTimeout(()=>{const x=document.getElementById('toast');if(x)x.hidden=true;},2800);}
+function go(screen,extra){Object.assign(S,{screen,error:''},extra||{});render();app.querySelector('main').scrollTop=0;}
+function openRecord(item,from,rec){
+  go('record',{back:from,form:rec?{id:rec.id,item:rec.item,date:rec.date,km:String(rec.km),cost:String(rec.cost),memo:rec.memo}:{id:null,item:item||'엔진오일 교체',date:S.today,km:String(S.odo),cost:'',memo:''}});
+}
+function openCycle(item){
+  const c=item?S.cycles.find(x=>x.item===item):null;
+  if(c)return go('cycle',{cform:{editing:true,item:c.item,months:c.months?String(c.months):'',km:c.km?String(c.km):'',active:c.active,baseDate:c.baseDate||'',baseKm:c.baseKm?String(c.baseKm):''}});
+  const free=ITEMS.filter(i=>i!=='기타'&&!S.cycles.some(x=>x.item===i));
+  if(!free.length){flash('모든 항목에 관리 주기가 이미 있어요.');return;}
+  go('cycle',{cform:{editing:false,item:item&&free.includes(item)?item:free[0],months:'',km:'',active:true,baseDate:'',baseKm:''}});
+}
+function fail(msg){S.error='VALIDATION_ERROR · '+msg;render();}
+function save(){
+  if(S.screen==='record'){
+    const f=S.form;
+    if(!isDate(f.date))return fail('정비 실시일은 YYYY-MM-DD 형식이어야 해요.');
+    if(!isInt(f.km))return fail('주행거리는 km 단위 정수로 입력해 주세요.');
+    if(!isInt(f.cost))return fail('비용은 원 단위 정수로 입력해 주세요.');
+    const rec={id:f.id||S.nextId,item:f.item,date:f.date,km:+f.km,cost:+f.cost,memo:f.memo};
+    S.records=f.id?S.records.map(r=>r.id===f.id?rec:r):S.records.concat([rec]);
+    if(!f.id)S.nextId++;
+    if(rec.km>S.odo){S.odo=rec.km;S.odoAt=S.today;}
+    const lr=lastOf(rec.item,S.records);if(lr&&lr.id===rec.id)S.cycles=S.cycles.map(x=>x.item===rec.item?{...x,planned:''}:x);
+    const c=S.cycles.find(x=>x.item===rec.item),l=lastOf(rec.item,S.records);
+    const msg=c&&l&&l.id===rec.id?'저장했어요. '+rec.item+' 다음 관리 → '+evaluate(c.months,c.km,l,S.odo,S.today).next:'정비 기록을 저장했어요.';
+    go(S.back,{form:null});flash(msg);
+  }else if(S.screen==='cycle'){
+    const f=S.cform,m=f.months.trim(),k=f.km.trim();
+    if((m&&!isInt(m))||(k&&!isInt(k))||(!+m&&!+k))return fail('주기는 개월이나 km 중 하나 이상을 정수로 입력해 주세요.');
+    const has=!!lastOf(f.item,S.records);
+    if(!has&&(!isDate(f.baseDate)||!isInt(f.baseKm)))return fail('마지막 정비일(YYYY-MM-DD)과 당시 주행거리를 입력해 주세요.');
+    const prev=S.cycles.find(x=>x.item===f.item);const c={item:f.item,months:+m||null,km:+k||null,active:f.active,baseDate:has?'':f.baseDate,baseKm:has?null:+f.baseKm,planned:prev?prev.planned||'':''};
+    S.cycles=f.editing?S.cycles.map(x=>x.item===c.item?c:x):S.cycles.concat([c]);
+    go(S.cback||'home',{cform:null});flash(c.item+' 관리 주기를 저장했어요.');
+  }else if(S.screen==='expense'){
+    const f=S.eform;
+    if(!isDate(f.date))return fail('날짜는 YYYY-MM-DD 형식이어야 해요.');
+    if(!isInt(f.amount)||!+f.amount)return fail('금액은 원 단위 정수로 입력해 주세요.');
+    const x={id:f.id||S.nextId,date:f.date,cat:f.cat,sub:f.sub,amount:+f.amount,memo:f.memo};
+    S.expenses=f.id?S.expenses.map(e=>e.id===f.id?x:e):S.expenses.concat([x]);if(!f.id)S.nextId++;
+    go('costs',{eform:null,costMonth:f.date.slice(0,7)});flash(CATS[x.cat].n+' · '+x.sub+' '+won(x.amount)+'원을 등록했어요.');
+  }else if(S.screen==='plan'){
+    const f=S.pform;
+    if(!isDate(f.date))return fail('정비 예정일은 YYYY-MM-DD 형식이어야 해요.');
+    if(pd(f.date)<pd(S.today))return fail('예정일은 오늘이나 그 이후로 정해 주세요.');
+    S.cycles=S.cycles.map(x=>x.item===f.item?{...x,planned:f.date}:x);
+    go('home',{pform:null});flash(f.item+' 정비 예정일을 '+f.date+'로 정했어요.');
+  }else{
+    const v=S.odoIn.trim();
+    if(!isInt(v))return fail('주행거리는 km 단위 정수로 입력해 주세요.');
+    if(+v<=S.odo)return fail('현재 기록보다 큰 값을 입력해 주세요.');
+    S.odo=+v;S.odoAt=S.today;go('home');flash('주행거리를 '+won(+v)+' km로 갱신했어요.');
+  }
+}
+
+app.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,it=b.dataset.item;
+  if(a==='tab')go(b.dataset.t);
+  else if(a==='back')go(S.screen==='record'?S.back:S.screen==='expense'?'costs':S.screen==='hist'?'records':S.screen==='cycle'&&S.cback?S.cback:'home');
+  else if(a==='odo')go('odo',{odoIn:String(S.odo)});
+  else if(a==='newCycle'){S.cback='home';openCycle(null);}
+  else if(a==='editCycle'){S.cback=S.screen==='hist'?'hist':'home';openCycle(it);}
+  else if(a==='doneRec')openRecord(it,'home');
+  else if(a==='plan'){const c=S.cycles.find(x=>x.item===it);go('plan',{pform:{item:it,date:c.planned&&pd(c.planned)>=pd(S.today)?c.planned:addDays(S.today,7),had:!!c.planned}});}
+  else if(a==='quick'){S.pform.date=addDays(S.today,+b.dataset.d);render();}
+  else if(a==='newRec')openRecord(null,'records');
+  else if(a==='editRec')openRecord(null,b.dataset.from||'records',S.records.find(r=>r.id===+b.dataset.id));
+  else if(a==='seg'){S.recView=b.dataset.v;render();}
+  else if(a==='hist')go('hist',{histItem:it});
+  else if(a==='histAdd')openRecord(S.histItem,'hist');
+  else if(a==='mon'){S.costMonth=addMon(S.costMonth||S.today.slice(0,7),+b.dataset.n);render();}
+  else if(a==='newExp')go('expense',{eform:{id:null,cat:'energy',sub:'주유',date:(S.costMonth&&S.costMonth!==S.today.slice(0,7))?S.costMonth+'-01':S.today,amount:'',memo:''}});
+  else if(a==='editExp'){const x=S.expenses.find(e=>e.id===+b.dataset.id);go('expense',{eform:{id:x.id,cat:x.cat,sub:x.sub,date:x.date,amount:String(x.amount),memo:x.memo}});}
+  else if(a==='pickCat'){S.eform.cat=b.dataset.c;S.eform.sub=CATS[b.dataset.c].subs.filter(x=>x!=='정비')[0];render();}
+  else if(a==='pickSub'){S.eform.sub=b.dataset.v;render();}
+  else if(a==='pickRec'){S.form.item=it;render();}
+  else if(a==='pickCyc'){S.cform.item=it;render();}
+  else if(a==='cycleFromRec')openCycle(S.form.item);
+  else if(a==='save')save();
+  else if(a==='remove'){
+    if(S.screen==='record'){S.records=S.records.filter(r=>r.id!==S.form.id);go(S.back,{form:null});flash('정비 기록을 삭제했어요.');}
+    else if(S.screen==='expense'){S.expenses=S.expenses.filter(e=>e.id!==S.eform.id);go('costs',{eform:null});flash('거래 내역을 삭제했어요.');}
+    else if(S.screen==='plan'){const it2=S.pform.item;S.cycles=S.cycles.map(x=>x.item===it2?{...x,planned:''}:x);go('home',{pform:null});flash('정비 예정일을 지웠어요.');}
+    else{S.cycles=S.cycles.filter(c=>c.item!==S.cform.item);go('home',{cform:null});flash('관리 주기를 삭제했어요.');}
+  }
+  else if(a==='sim'){const d=+(b.dataset.d||0),k=+(b.dataset.k||0);S.today=addDays(S.today,d);if(k){S.odo+=k;S.odoAt=S.today;}render();app.querySelector('details.sim').open=true;flash(d?'오늘 날짜: '+S.today:'주행거리 '+won(S.odo)+' km');}
+  else if(a==='reset'){S=initial();render();flash('처음 상태로 되돌렸어요.');}
+});
+app.addEventListener('input',e=>{
+  const f=e.target.dataset.f;if(!f)return;
+  const v=e.target.type==='checkbox'?e.target.checked:e.target.value;
+  if(f==='odoIn')S.odoIn=v;else{const[o,k]=f.split('.');S[o][k]=v;}
+  if(S.error){S.error='';const er=app.querySelector('.err');if(er)er.remove();}
+  const pv=document.getElementById('pv');if(pv&&S.screen==='record')pv.innerHTML=recPreview();
+  const cp=document.getElementById('cpv');if(cp&&S.screen==='cycle')cp.innerHTML=cyclePreview();
+  const sb=document.getElementById('saveBtn');if(sb&&S.screen==='cycle')sb.disabled=!S.cform.months.trim()&&!S.cform.km.trim();
+});
+app.addEventListener('change',e=>{if(e.target.type==='checkbox'&&e.target.dataset.f){const[o,k]=e.target.dataset.f.split('.');S[o][k]=e.target.checked;}});
+render();
+}
+</script>
+</body>
+</html>

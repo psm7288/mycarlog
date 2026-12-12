@@ -1,0 +1,8 @@
+{
+  "liveServer.settings.root": "/web",
+  "liveServer.settings.port": 5500,
+  "python.defaultInterpreterPath": "${workspaceFolder}/api/venv/bin/python",
+  "python.testing.pytestEnabled": true,
+  "python.testing.cwd": "${workspaceFolder}/api",
+  "files.exclude": { "**/__pycache__": true, "**/.DS_Store": true }
+}

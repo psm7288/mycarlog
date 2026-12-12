@@ -11,10 +11,10 @@
 
 | 폴더 | 내용 | 담당 |
 | --- | --- | --- |
-| `web/index.html` | 앱 화면 (한 파일, 빌드 없음). 시연 모드 내장 | 최명찬 · 이선협 |
-| `api/` | FastAPI 백엔드, Alembic, 테스트. 자세한 건 `api/README.md` | 박수민 · 이선협 |
-| `deploy/` | `web.sh`(01uc에 화면 올리기), `api.sh`(02uc에 백엔드 올리고 재시작) | 박수민 |
-| `archive/` | 법인 차량 전환 전 개인 차계부 화면 (참고용) | |
+| `web/index.html` | 앱 화면 (한 파일, 빌드 없음). 시연 모드 내장 → `web/README.md` | 최명찬 · 이선협 |
+| `api/` | FastAPI 백엔드, Alembic, 테스트. 배포는 `api/README.md`, 코드 구조는 `api/app/README.md` | 박수민 · 이선협 |
+| `deploy/` | `web.sh`(01uc에 화면 올리기), `api.sh`(02uc에 백엔드 올리고 재시작) → `deploy/README.md` | 박수민 |
+| `archive/` | 법인 차량 전환 전 개인 차계부 화면 (참고용) → `archive/README.md` | |
 
 ## 1. 화면만 작업할 때 (서버 불필요)
 

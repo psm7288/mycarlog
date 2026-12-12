@@ -20,7 +20,7 @@
 
 | 폴더 | 역할 |
 | --- | --- |
-| `app/routers` | 주문 접수: URL과 담당 서비스 연결 (24개 API) |
+| `app/routers` | 주문 접수: URL과 담당 서비스 연결 (28개 API, 자세한 목록은 `app/README.md`) |
 | `app/schemas` | 주문서 검사: 날짜 형식, 정수, 시간대 포함 시각 |
 | `app/auth` | bcrypt 비밀번호 해시, JWT 토큰, 관리자 전용 검사 |
 | `app/services` | 규칙: 권한, 예약 충돌, 트랜잭션 |

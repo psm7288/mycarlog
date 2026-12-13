@@ -278,7 +278,7 @@ function vMine(){
 /* --- 리포트 --- */
 function vReport(){
   const rows=S.d.ratio||[];const tot=rows.reduce((a,r)=>a+r.total_km,0),used=rows.reduce((a,r)=>a+r.business_km+r.commute_km,0);
-  return `<div class="row"><b style="font-size:16px">${S.year}년 업무사용비율</b><div class="chips"><button class="mini" data-act="year" data-n="-1" aria-label="이전 해">${S.year-1}</button><button class="mini" data-act="year" data-n="1" aria-label="다음 해">${S.year+1}</button></div></div>
+  return `<div class="row"><b style="font-size:16px">업무사용비율</b><div class="row" style="gap:2px"><button class="icon" style="margin:0" data-act="year" data-n="-1" aria-label="이전 해 (${S.year-1}년)">${ic.back}</button><b style="font-size:17px;min-width:64px;text-align:center" aria-live="polite">${S.year}년</b><button class="icon" style="margin:0;transform:scaleX(-1)" data-act="year" data-n="1" aria-label="다음 해 (${S.year+1}년)" ${S.year>=new Date().getFullYear()?'disabled':''}>${ic.back}</button></div></div>
   <div class="card pad"><span class="small">회사 전체</span><div class="big" style="color:var(--pri)">${tot?(used/tot*100).toFixed(1):'0.0'}%</div><span class="tiny">업무용 사용거리 ${won(used)} km / 총 ${won(tot)} km · (일반 업무 + 출퇴근) ÷ 총 주행거리</span></div>
   <div class="card">${rows.map(r=>{const p=k=>r.total_km?r[k]/r.total_km*100:0;return`<div class="li"><div class="row"><b>${esc(r.model)} · ${esc(r.plate_no)}</b><b style="color:var(--pri)">${(r.business_ratio*100).toFixed(1)}%</b></div>
     <div class="stack" role="img" aria-label="일반 업무 ${r.business_km} km, 출퇴근 ${r.commute_km} km, 비업무 ${r.personal_km} km"><i style="width:${p('business_km')}%;background:var(--pri)"></i><i style="width:${p('commute_km')}%;background:light-dark(#8FA8F5,#4F6FC4)"></i><i style="width:${p('personal_km')}%;background:light-dark(#E8823A,#F0A060)"></i></div>
@@ -390,7 +390,7 @@ app.addEventListener('click',e=>{
   else if(a==='addCar')run(()=>go('addCar',{form:{},back:'cars'}));
   else if(a==='addGoal')run(()=>go('addGoal',{form:{item:''}}));
   else if(a==='save')run(save);
-  else if(a==='year'){S.year+=+b.dataset.n;run(()=>go('report'));}
+  else if(a==='year'){const y=S.year+ +b.dataset.n;if(y>new Date().getFullYear())return;S.year=y;run(()=>go('report'));}
   else if(a==='csv')run(async()=>{const v=vById(b.dataset.id);const text=await api('GET',`/reports/trip-log.csv?vehicle_id=${v.id}&year=${S.year}`);
     const blob=new Blob(['﻿'+String(text).replace(/^﻿/,'')],{type:'text/csv'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=`운행기록부-${v.plate_no}-${S.year}.csv`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
     try{await navigator.clipboard.writeText(String(text));flash('운행기록부를 내려받았어요. 같은 내용을 클립보드에도 복사했어요.');}catch{flash('운행기록부를 내려받았어요.');}});

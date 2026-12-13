@@ -95,3 +95,4 @@ nav button[aria-current=page]{color:var(--pri);font-weight:700}
 .askBox h2{font-size:17px;margin:0 0 8px;line-height:1.4}
 .askBox p{font-size:14px;color:var(--mute);margin:0 0 18px}
 .askBox .mini{height:44px;font-size:15px;width:100%}
+.icon:disabled{opacity:.3;cursor:not-allowed}

@@ -116,7 +116,7 @@ function vHome(){
   const alerts=[];(S.d.vehicles||[]).forEach(v=>(S.d.goals[v.id]||[]).forEach(g=>{const j=judge(g,v.odometer_km);if(j&&j.rank<2)alerts.push({v,g,j});}));
   alerts.sort((a,b)=>a.j.rank-b.j.rank||a.j.urg-b.j.urg);
   return `<div class="card pad"><div class="row"><span class="small">${esc(S.org?.name||'')}</span>${modeTag()}</div><b style="font-size:20px">${esc(S.user.name)}님, 안녕하세요</b></div>
-  ${toLog.length?`<div class="sec"><h2>운행일지를 써 주세요</h2><span class="tiny">${toLog.length}건</span></div>
+  ${toLog.length?`<div class="sec"><h2>운행일지 미입력</h2><span class="tiny">${toLog.length}건</span></div>
   <div class="card" style="border-color:light-dark(#F1C4C0,#5A2A2A)">${toLog.map(r=>{const v=vById(r.vehicle_id)||{};return`<div class="li"><div class="row"><b>${esc(v.model)} · ${esc(v.plate_no)}</b><span class="badge b0">미작성</span></div>
     <span class="small">${dayLabel(dayOf(r.start_at))} ${hm(r.start_at)}–${hm(r.end_at)} · ${esc(r.purpose)}</span>
     <button class="btn" style="height:42px;margin-top:6px" data-act="tripFor" data-id="${r.id}">운행 종료 · 일지 쓰기</button></div>`;}).join('')}</div>`:''}

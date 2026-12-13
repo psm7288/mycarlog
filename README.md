@@ -58,15 +58,15 @@ python scripts/seed_demo.py http://127.0.0.1:8000   # 다른 터미널에서, �
 
 ## 3. 서버에 배포
 
+운영 서버는 Azure 클라우드(web·was·db 3대)이고, 공개 주소는 **https://mycarlog.duckdns.org** 입니다. 서버 목록과 자세한 내용은 `deploy/README.md`.
+
 ```bash
-tailscale switch 7b00        # VM이 있는 개인 tailnet (팀원 tailnet c9c2에서는 VM이 안 보임)
-./deploy/api.sh              # 처음 한 번은 api/README.md "배포 순서" 1~3단계를 먼저
-./deploy/web.sh
+./deploy/api.sh              # 서버 코드를 바꿨을 때
+./deploy/web.sh              # 화면을 바꿨을 때
 ```
 
-`http://100.89.210.72/` 접속 → 배지가 **서버 연결**이면 성공. 01uc 주소로 열면 화면이 자동으로 `/api`를 부릅니다.
+공개 주소에서 로그인 화면에 **시연 계정 버튼이 없으면** 서버 모드입니다. `127.0.0.1`·`localhost`로 열 때만 시연 모드가 됩니다.
 
 ## 주의
 
 - `.env`(DB 비밀번호, JWT_SECRET)는 Git에 올리지 않습니다. `api/.env.example`만 올립니다.
-- 02uc의 예전 `/home/uc/fastapi` uvicorn이 8000번을 쓰고 있으면 먼저 종료해야 합니다.

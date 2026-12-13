@@ -1,72 +1,59 @@
-# 마이카로그 · 법인 차량 관리
+<div align="center">
 
-회사 차량을 여러 직원이 함께 쓰는 앱입니다. 배차 예약, 운행일지(업무사용비율), 정비 관리.
+# 🚗 마이카로그 · 법인 차량 관리
 
-```
-브라우저 → 01uc Apache :80 ─┬─ /       → ~/www/index.html   (web/)
-                           └─ /api/*  → 02uc FastAPI :8000 (api/) → 03uc PostgreSQL (DB mycarlog)
-```
+**회사 차량을 여러 직원이 함께 쓸 때 필요한 배차 예약 · 운행일지 · 정비 관리를 하나로**
 
-## ERD
+### 👉 [https://mycarlog.duckdns.org](https://mycarlog.duckdns.org)
 
-8개 테이블과 관계. 실제 테이블의 기준은 `api/alembic/versions/0001_fleet_initial.py`이고, 이 그림은 설명용입니다.
+울산과학대학교 백엔드 프로젝트 · 박수민 · 이선협 · 최명찬
+
+</div>
+
+---
+
+## 1. 프로젝트 개요
+
+처음에는 **개인 차계부**였습니다. 그런데 혼자 쓰는 앱은 휴대폰 안에만 저장해도 충분해서, **서버가 꼭 있어야 할 이유**가 약했습니다.
+
+그래서 주제를 **법인 차량**으로 바꿨습니다. 회사 차량은 여러 직원이 함께 쓰기 때문에 서버가 반드시 필요합니다.
+
+| 회사에서 생기는 문제 | 서버가 해결하는 방법 |
+| --- | --- |
+| 두 사람이 같은 차를 같은 시간에 예약 | DB가 **시간 겹침을 거절** |
+| 누가 언제 몇 km를 탔는지 모름 | 직원 모두의 **운행일지를 한곳에 저장** |
+| 세금 신고용 업무사용비율 계산이 번거로움 | 서버가 **자동 집계** + 운행기록부 CSV |
+| 다른 회사나 다른 직원 데이터가 섞이면 안 됨 | **회사별 격리**와 **관리자/운전자 권한** |
+
+## 2. 기술 스택
+
+| 구분 | 사용 기술 |
+| --- | --- |
+| 화면 | HTML · CSS · JavaScript (파일 하나, 빌드 없음), 다크 모드 대응 |
+| 웹 서버 | Apache 2.4 (리버스 프록시), Let's Encrypt (certbot) |
+| 백엔드 | Python 3.12, FastAPI, SQLAlchemy 2.1, Pydantic, Alembic, PyJWT, bcrypt |
+| DB | PostgreSQL 16 (`btree_gist` 확장으로 시간 겹침 제약) |
+| 테스트 | pytest 6개 (권한, 회사 격리, 예약 충돌 409, 트랜잭션, 업무사용비율, 정비 주기) |
+| 인프라 | Azure for Students (Ubuntu 24.04 가상 머신 3대: web · was · db), DuckDNS, systemd |
+| 개발 환경 | VS Code, VirtualBox (맥 로컬 3계층 VM), GitHub, ERDCloud |
+
+## 3. ERD
+
+8개 테이블입니다. 실제 테이블은 Alembic 마이그레이션(`api/alembic/versions/0001_fleet_initial.py`)으로 만들고, 이 그림은 설명용입니다.
 
 ![ERD](docs/erd.png)
 
-## 폴더
+## 4. 보안
 
-| 폴더 | 내용 | 담당 |
-| --- | --- | --- |
-| `web/index.html` | 앱 화면 (한 파일, 빌드 없음). 시연 모드 내장 → `web/README.md` | 최명찬 · 이선협 |
-| `api/` | FastAPI 백엔드, Alembic, 테스트. 배포는 `api/README.md`, 코드 구조는 `api/app/README.md` | 박수민 · 이선협 |
-| `deploy/` | `web.sh`(01uc에 화면 올리기), `api.sh`(02uc에 백엔드 올리고 재시작) → `deploy/README.md` | 박수민 |
-| `docs/` | 설계 문서. `erd.png` (ERDCloud에서 내보낸 ERD) | 박수민 |
-| `archive/` | 법인 차량 전환 전 개인 차계부 화면 (참고용) → `archive/README.md` | |
-
-## 1. 화면만 작업할 때 (서버 불필요)
-
-VS Code에서 이 폴더를 열고 추천 확장(Live Server)을 설치한 뒤, 오른쪽 아래 **Go Live**를 누릅니다.
-`http://127.0.0.1:5500/` 에서 **시연 모드**로 열립니다.
-
-- 시연 모드는 서버와 같은 규칙(예약 겹침 409, 권한, 업무사용비율)으로 브라우저 안에서만 동작합니다.
-- **새로고침하면 데이터가 처음 상태로 돌아갑니다.** 저장이 사라진 게 아닙니다.
-- 시연 계정: `admin@demo.kr`, `driver1@demo.kr`, `driver2@demo.kr` / `demo1234`
-
-## 2. 내 PC에서 실제 API에 붙일 때
-
-로컬 PostgreSQL이 필요합니다 (맥: `brew install postgresql@16 && brew services start postgresql@16`).
-
-```bash
-createdb mycarlog
-psql -d mycarlog -c "CREATE EXTENSION IF NOT EXISTS btree_gist;"
-
-cd api
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-echo "DATABASE_URL=postgresql+psycopg://$(whoami)@localhost:5432/mycarlog" > .env
-echo "JWT_SECRET=local-dev-secret" >> .env
-alembic upgrade head
-uvicorn main:app --reload --port 8000          # 터미널 하나는 이걸로 계속 켜 둠
-python scripts/seed_demo.py http://127.0.0.1:8000   # 다른 터미널에서, 시연 계정·차량 넣기
-```
-
-그다음 브라우저에서 `http://127.0.0.1:5500/?api=http://127.0.0.1:8000` 를 엽니다.
-로그인 화면 배지가 **서버 연결**로 바뀌면 실제 API를 쓰는 중입니다. API 문서는 `http://127.0.0.1:8000/docs`.
-
-확인할 것: 시연 모드와 실제 API의 응답 필드·에러 코드가 같아야 화면이 깨지지 않습니다.
-예약 → 겹치는 예약(409) → 운행일지 저장 → 정비 기록 → 리포트·CSV를 한 번씩 돌려 보세요.
-
-## 3. 서버에 배포
-
-운영 서버는 Azure 클라우드(web·was·db 3대)이고, 공개 주소는 **https://mycarlog.duckdns.org** 입니다. 서버 목록과 자세한 내용은 `deploy/README.md`.
-
-```bash
-./deploy/api.sh              # 서버 코드를 바꿨을 때
-./deploy/web.sh              # 화면을 바꿨을 때
-```
-
-공개 주소에서 로그인 화면에 **시연 계정 버튼이 없으면** 서버 모드입니다. `127.0.0.1`·`localhost`로 열 때만 시연 모드가 됩니다.
-
-## 주의
-
-- `.env`(DB 비밀번호, JWT_SECRET)는 Git에 올리지 않습니다. `api/.env.example`만 올립니다.
+| 구분 | 적용한 내용 |
+| --- | --- |
+| 통신 | **HTTPS**(Let's Encrypt, 자동 갱신), http로 들어오면 https로 이동 |
+| 네트워크 | 인터넷에는 `web`의 443만 공개. `was`(8000)와 `db`(5432)는 외부에서 닿지 않음 |
+| DB 접속 | `db`는 **`was`에서 오는 접속만** 허용, 비밀번호는 scram-sha-256으로 확인 |
+| 서버 접속 | SSH는 **키 인증만** 허용 (비밀번호 로그인 불가) |
+| 비밀값 | DB 비밀번호와 JWT 키는 `was`의 `.env`에만 보관 (권한 600, Git 제외) |
+| 비밀번호 저장 | **bcrypt 해시**로만 저장 → DB가 유출돼도 원래 비밀번호는 알 수 없음 |
+| 로그인 · 권한 | JWT 토큰, 관리자/운전자 권한 분리, 회사별 데이터 격리 |
+| 입력 검사 | 이메일 형식, 비밀번호 8자 이상 등을 서버가 다시 검사 (Pydantic) |
+| 토큰 보관 | 브라우저 저장소에 남기지 않고 메모리에만 보관 |
+| 웹 서버 | Apache 파일 목록 노출 차단(`Options -Indexes`) |

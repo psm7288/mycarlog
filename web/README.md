@@ -1,6 +1,17 @@
 # web/ · 앱 화면
 
-`index.html` 파일 하나가 화면 전체입니다. 빌드 과정이 없어 브라우저로 열면 바로 동작하고, 서버에는 이 파일과 로고(`favicon.ico`, `apple-touch-icon.png`)를 올립니다(`./deploy/web.sh`).
+화면은 빌드 과정 없이 브라우저에서 바로 동작합니다. 구조(HTML) · 디자인(CSS) · 동작(JS)을 파일로 나눴고, 서버에는 이 폴더를 그대로 올립니다(`./deploy/web.sh`).
+
+| 파일 | 내용 |
+| --- | --- |
+| `index.html` | 화면 뼈대. CSS와 JS를 불러오기만 함 |
+| `css/app.css` | 색상 변수(네이비 + 민트), 다크 모드, 카드 · 버튼 · 배차 타임라인 · 달력 |
+| `js/common.js` | 공통 도구(날짜 · 숫자 · HTML 이스케이프 · 아이콘), API 오류 형식 `ApiError` |
+| `js/mock.js` | 시연 모드용 가짜 서버(`Mock`). `127.0.0.1`·`localhost`에서만 사용 |
+| `js/app.js` | API 호출, 상태, 화면 함수, 렌더, 버튼 동작 |
+| `favicon.ico`, `apple-touch-icon.png` | 로고 |
+
+불러오는 순서는 `common.js` → `mock.js` → `app.js`입니다. CSS나 JS를 고친 뒤에는 `index.html`의 `?v=` 값을 바꿔야 브라우저가 새 파일을 받습니다.
 
 ## 실행
 
@@ -15,11 +26,11 @@
 시연 계정: `admin@demo.kr`(관리자), `driver1@demo.kr`, `driver2@demo.kr`(운전자) / 비밀번호 `demo1234`
 시연 모드는 **새로고침하면 처음 데이터로 돌아갑니다.**
 
-## 파일 안의 구역 (위에서 아래 순서)
+## 코드 구역 (`common.js` → `mock.js` → `app.js` 순서)
 
 | 구역 | 하는 일 |
 | --- | --- |
-| `<style>` | 색, 글꼴(Noto Sans KR), 카드·버튼·배차 타임라인·달력 모양. 다크 모드 자동 대응 |
+| `css/app.css` | 색, 글꼴(Noto Sans KR), 카드·버튼·배차 타임라인·달력 모양. 다크 모드 자동 대응 |
 | 공통 도구 | 날짜 계산(`addD`, `addM`, `at`), 숫자 표시(`won`), HTML 이스케이프(`esc`), 아이콘(`ic`) |
 | `Mock` (시연 모드) | 서버 API를 브라우저 안에서 흉내 냄. 시연 계정 3개, 차량 3대, 예약·운행·정비 데이터가 들어 있고, 예약 겹침 409·권한 검사 등 규칙이 서버와 같음 |
 | `api()` | 시연 모드면 `Mock.call`, 서버 모드면 `fetch(BASE + path)`. 401이 오면 자동 로그아웃 |

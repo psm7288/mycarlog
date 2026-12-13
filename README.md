@@ -12,7 +12,7 @@
 
 ---
 
-## 1. 프로젝트 개요
+## 📌 프로젝트 개요
 
 처음에는 **개인 차계부**였습니다. 그런데 혼자 쓰는 앱은 휴대폰 안에만 저장해도 충분해서, **서버가 꼭 있어야 할 이유**가 약했습니다.
 
@@ -25,11 +25,11 @@
 | 세금 신고용 업무사용비율 계산이 번거로움 | 서버가 **자동 집계** + 운행기록부 CSV |
 | 다른 회사나 다른 직원 데이터가 섞이면 안 됨 | **회사별 격리**와 **관리자/운전자 권한** |
 
-## 2. 기술 스택
+## 🛠️ 기술 스택
 
 | 구분 | 사용 기술 |
 | --- | --- |
-| 화면 | HTML · CSS · JavaScript (파일 하나, 빌드 없음), 다크 모드 대응 |
+| 화면 | HTML · CSS · JavaScript (구조 · 디자인 · 동작 파일 분리, 빌드 없음), 다크 모드 대응 |
 | 웹 서버 | Apache 2.4 (리버스 프록시), Let's Encrypt (certbot) |
 | 백엔드 | Python 3.12, FastAPI, SQLAlchemy 2.1, Pydantic, Alembic, PyJWT, bcrypt |
 | DB | PostgreSQL 16 (`btree_gist` 확장으로 시간 겹침 제약) |
@@ -37,13 +37,62 @@
 | 인프라 | Azure for Students (Ubuntu 24.04 가상 머신 3대: web · was · db), DuckDNS, systemd |
 | 개발 환경 | VS Code, VirtualBox (맥 로컬 3계층 VM), GitHub, ERDCloud |
 
-## 3. ERD
+## 📁 폴더 구조
+
+```
+mycarlog/
+├── web/                  화면 (WEB 서버에 올라감)
+│   ├── index.html        화면 뼈대 (CSS · JS를 불러오기만 함)
+│   ├── css/
+│   │   └── app.css       디자인: 색상(네이비 + 민트), 다크 모드, 카드 · 달력
+│   ├── js/
+│   │   ├── common.js     공통 도구: 날짜 · 숫자 · 아이콘, 오류 형식
+│   │   ├── mock.js       시연 모드용 가짜 서버 (127.0.0.1에서만 사용)
+│   │   └── app.js        앱 본체: API 호출, 화면 그리기, 버튼 동작
+│   ├── favicon.ico       브라우저 탭 로고
+│   └── apple-touch-icon.png  휴대폰 홈 화면 로고
+├── api/                  백엔드 (WAS 서버에 올라감)
+│   ├── main.py           FastAPI 앱 시작점, /health
+│   ├── app/              서버 코드 (아래 표)
+│   ├── alembic/          DB 마이그레이션 (versions/0001_fleet_initial.py: 테이블 8개)
+│   ├── tests/            pytest 테스트
+│   ├── scripts/          시연 데이터 넣기 (seed_demo.py)
+│   ├── deploy/           systemd 서비스 파일 (mycarlog-api.service)
+│   ├── requirements.txt  파이썬 패키지 목록
+│   └── .env.example      환경변수 예시 (실제 .env는 Git에 올리지 않음)
+├── deploy/               맥에서 서버로 올리는 배포 스크립트
+│   ├── web.sh            화면을 web 서버에 업로드 (이전 화면 자동 백업)
+│   └── api.sh            백엔드를 was 서버에 업로드 → 마이그레이션 → 재시작
+├── docs/
+│   └── erd.png           ERD 이미지 (ERDCloud)
+├── archive/              법인 차량 전환 전 개인 차계부 화면 (참고용)
+└── .vscode/              VS Code 추천 확장, Live Server 설정
+```
+
+### 백엔드 `api/app/` 구성
+
+요청 하나는 **routers → services → repositories → DB** 순서로 지나갑니다.
+
+| 폴더 · 파일 | 하는 일 |
+| --- | --- |
+| `routers/` | URL과 기능 연결 (API 28개). `accounts` 계정 · `fleet` 차량 · 예약 · 운행일지 · `maintenance` 정비 · `reports` 리포트 |
+| `schemas/` | 요청 · 응답 형식 검사 (Pydantic) |
+| `auth/` | bcrypt 비밀번호 해시, JWT 발급 · 확인, 관리자 전용 검사 |
+| `services/` | 업무 규칙: 예약 충돌, 운행일지 트랜잭션, 다음 정비일 계산, 업무사용비율 |
+| `repositories/` | DB 조회 SQL (회사별 조회, 업무사용비율 집계) |
+| `models/` | 테이블 8개 정의 (SQLAlchemy) |
+| `exceptions/` | 오류를 `{"code", "message"}` 형식으로 통일 |
+| `config.py` · `database.py` | `.env` 설정 읽기, DB 연결 |
+
+폴더마다 자세한 설명은 각 폴더의 `README.md`에 있습니다.
+
+## 🗂️ ERD
 
 8개 테이블입니다. 실제 테이블은 Alembic 마이그레이션(`api/alembic/versions/0001_fleet_initial.py`)으로 만들고, 이 그림은 설명용입니다.
 
 ![ERD](docs/erd.png)
 
-## 4. 보안
+## 🔒 보안
 
 | 구분 | 적용한 내용 |
 | --- | --- |

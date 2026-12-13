@@ -220,7 +220,7 @@ const Mock=(()=>{
 })();
 
 /* ================= API 호출 (서버 / 시연 공통) ================= */
-const onServer=/^(192\.168\.56\.101|100\.89\.210\.72)$/.test(location.hostname)||new URLSearchParams(location.search).has('api');
+const onServer=/^(192\.168\.56\.101|100\.89\.210\.72)$/.test(location.hostname)||location.hostname.endsWith('.ts.net')||new URLSearchParams(location.search).has('api');
 const BASE=new URLSearchParams(location.search).get('api')||'/api';
 let S;
 async function api(method,path,body){

@@ -19,6 +19,14 @@ function fresh(){return{mode:onServer?'server':'demo',token:null,user:null,org:n
 S=fresh();
 const app=document.getElementById('app');
 let toastTimer;
+function ask(title,body,okLabel,noLabel){return new Promise(res=>{
+  const prev=document.activeElement,w=document.createElement('div');w.className='ask';
+  w.innerHTML=`<div class="askBox" role="alertdialog" aria-modal="true" aria-labelledby="askT" aria-describedby="askB"><h2 id="askT"></h2><p id="askB"></p><div class="two"><button class="mini" data-no>${noLabel}</button><button class="mini danger solid" data-ok>${okLabel}</button></div></div>`;
+  w.querySelector('#askT').textContent=title;w.querySelector('#askB').textContent=body;
+  const done=v=>{document.removeEventListener('keydown',key);w.remove();prev?.focus?.();res(v);};
+  const key=e=>{if(e.key==='Escape')done(false);};
+  w.addEventListener('click',e=>{if(e.target===w||e.target.closest('[data-no]'))done(false);else if(e.target.closest('[data-ok]'))done(true);});
+  document.addEventListener('keydown',key);document.body.appendChild(w);w.querySelector('[data-no]').focus();});}
 function flash(msg){clearTimeout(toastTimer);const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.hidden=false;toastTimer=setTimeout(()=>{const x=document.getElementById('toast');if(x)x.hidden=true;},3000);}
 function logout(msg){const mode=S.mode;S=fresh();S.mode=mode;render();if(msg)flash(msg);}
 
@@ -163,10 +171,12 @@ function vBook(){
   <div class="card pad" id="dayTl"><div class="row" style="margin-bottom:8px"><b>${/^[오내어]/.test(dayLabel(S.day))?dayLabel(S.day)+' ':''}${md(S.day)}(${wd(S.day)}) · ${esc(v.model)}</b><span class="tiny">${rs.length}건 예약</span></div>
     <div class="tl" style="--h:${H1-H0}">
       ${Array.from({length:H1-H0+1},(_,i)=>`<div class="hr" style="top:${i*34}px"><span>${H0+i}</span></div>`).join('')}
-      ${rs.map(r=>{const mine=r.user_id===S.user.id;const can=mine||S.user.role==='admin';return`<button class="blk ${mine?'me':''}" style="top:${pos(r.start_at)*34+1}px;height:${Math.max(18,(pos(r.end_at)-pos(r.start_at))*34-2)}px" ${can&&r.status==='booked'&&new Date(r.start_at)>Date.now()?`data-act="cancelRes" data-id="${r.id}" aria-label="${hm(r.start_at)} 예약 취소"`:'tabindex="-1"'}><b>${hm(r.start_at)}–${hm(r.end_at)} ${esc(r.user_name)}</b><br>${esc(r.purpose)}${r.status==='completed'?' · 완료':''}</button>`;}).join('')}
+      ${rs.map(r=>{const mine=r.user_id===S.user.id;return`<button class="blk ${mine?'me':''}" style="top:${pos(r.start_at)*34+1}px;height:${Math.max(18,(pos(r.end_at)-pos(r.start_at))*34-2)}px" tabindex="-1"><b>${hm(r.start_at)}–${hm(r.end_at)} ${esc(r.user_name)}</b><br>${esc(r.purpose)}${r.status==='completed'?' · 완료':''}</button>`;}).join('')}
       ${pending}${nowLine}
     </div>
-    <p class="tiny" style="margin:8px 0 0">파란색은 내 예약, 남색은 다른 사람 예약이에요. 내 예약을 누르면 취소할 수 있어요.</p></div>
+    <p class="tiny" style="margin:8px 0 0">파란색은 내 예약, 남색은 다른 사람 예약이에요.</p>
+    ${(()=>{const cx=rs.filter(r=>(r.user_id===S.user.id||S.user.role==='admin')&&r.status==='booked'&&new Date(r.start_at)>Date.now());
+      return cx.length?`<div class="cxl">${cx.map(r=>`<div class="row"><span class="small"><b>${hm(r.start_at)}–${hm(r.end_at)}</b> ${esc(r.user_name)} · ${esc(r.purpose)}</span><button class="mini danger" data-act="cancelRes" data-id="${r.id}" data-msg="${esc(md(S.day)+'('+wd(S.day)+') '+hm(r.start_at)+'–'+hm(r.end_at)+' '+v.model+(r.user_id===S.user.id?'':' ('+r.user_name+')'))}" aria-label="${hm(r.start_at)} 예약 취소">예약 취소</button></div>`).join('')}</div>`:'';})()}</div>
   <div class="sec"><h2>새 배차 예약</h2></div>
   <div class="two"><div class="field"><label for="bs">시작</label><select class="in" id="bs" data-f="start" data-live="1"><option value="">선택</option>${times.map(t=>`<option ${t===st?'selected':''}>${t}</option>`).join('')}</select></div>
   <div class="field"><label for="be">종료</label><select class="in" id="be" data-f="end" data-live="1"><option value="">선택</option>${times.slice(1).map(t=>`<option ${t===en?'selected':''}>${t}</option>`).join('')}</select></div></div>
@@ -254,7 +264,7 @@ function vMine(){
   const mine=S.d.mine||[];const st={booked:['b3','예약됨'],completed:['b4','완료'],cancelled:['b2','취소']};
   return `<span class="tiny">내 배차 ${mine.length}건 · 최신순</span><div class="card">${mine.map(r=>{const v=vById(r.vehicle_id)||{};const s=st[r.status];const past=new Date(r.start_at)<=Date.now();
     return`<div class="li"><div class="row"><b>${dayLabel(dayOf(r.start_at))} ${hm(r.start_at)}–${hm(r.end_at)}</b><span class="badge ${r.status==='booked'&&past?'b0':s[0]}">${r.status==='booked'&&past?'일지 미작성':s[1]}</span></div><span class="small">${esc(v.model)} · ${esc(v.plate_no)} · ${esc(r.purpose)}</span>
-    ${r.status==='booked'?`<div class="two" style="margin-top:6px">${past?`<button class="mini p" data-act="tripFor" data-id="${r.id}">운행일지 쓰기</button>`:'<span></span>'}${!past?`<button class="mini" data-act="cancelRes" data-id="${r.id}">예약 취소</button>`:''}</div>`:''}</div>`;}).join('')||'<p class="empty">배차 기록이 없어요.</p>'}</div>`;
+    ${r.status==='booked'?`<div class="two" style="margin-top:6px">${past?`<button class="mini p" data-act="tripFor" data-id="${r.id}">운행일지 쓰기</button>`:'<span></span>'}${!past?`<button class="mini danger" data-act="cancelRes" data-id="${r.id}" data-msg="${esc(md(dayOf(r.start_at))+'('+wd(dayOf(r.start_at))+') '+hm(r.start_at)+'–'+hm(r.end_at)+' '+(v.model||''))}">예약 취소</button>`:''}</div>`:''}</div>`;}).join('')||'<p class="empty">배차 기록이 없어요.</p>'}</div>`;
 }
 
 /* --- 리포트 --- */
@@ -346,7 +356,10 @@ app.addEventListener('click',e=>{
     if(!f.purpose)throw new ApiError(422,'VALIDATION_ERROR','목적을 입력해 주세요.');
     await api('POST','/reservations',{vehicle_id:v.id,start_at:at(S.day,f.start),end_at:at(S.day,f.end),purpose:f.purpose});
     S.form={};await go('book');flash(`${dayLabel(S.day)} ${f.start}–${f.end} ${v.model}을 예약했어요.`);});
-  else if(a==='cancelRes')run(async()=>{await api('POST',`/reservations/${b.dataset.id}/cancel`);await go(curView());flash('예약을 취소했어요.');});
+  else if(a==='cancelRes')run(async()=>{
+    const ok=await ask(`${b.dataset.msg||'이'} 예약을 취소할까요?`,'취소한 예약은 되돌릴 수 없어요.','예약 취소','돌아가기');
+    if(!ok)return;
+    await api('POST',`/reservations/${b.dataset.id}/cancel`);await go(curView());flash('예약을 취소했어요.');});
   else if(a==='openCar'){S.form={};run(()=>go('vehicle',{vid:+b.dataset.id,back:S.tab}));}
   else if(a==='tripFor'){const id=+b.dataset.id;run(async()=>{await go('trip',{back:S.tab});const r=S.d.mine.find(x=>x.id===id);const v=vById(r.vehicle_id);S.form={reservation_id:id,start_km:String(v.odometer_km),end_km:'',purpose_type:/퇴근|출근/.test(r.purpose)?'commute':'business',destination:''};render();});}
   else if(a==='pickRes'){const r=S.d.mine.find(x=>x.id===+b.dataset.id),v=vById(r.vehicle_id);S.form={...S.form,reservation_id:r.id,start_km:String(v.odometer_km)};render();}

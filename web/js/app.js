@@ -152,10 +152,10 @@ function vBook(){
   const rs=(S.d.monthRes||[]).filter(r=>dayOf(r.start_at)===S.day);const f=S.form;
   const st=f.start||'',en=f.end||'';
   const pos=iso=>{const d=new Date(iso);const base=pd(S.day);return Math.max(0,Math.min(H1-H0,(d-base)/3600000-H0));};
-  let pending='';
+  const HH=56;let pending='';
   if(st&&en&&en>st){const s=at(S.day,st),e=at(S.day,en);const clash=rs.some(r=>new Date(r.start_at)<new Date(e)&&new Date(s)<new Date(r.end_at));
-    pending=`<div class="blk ${clash?'bad':'new'}" style="top:${pos(s)*34}px;height:${Math.max(18,(pos(e)-pos(s))*34-2)}px">${clash?'겹침':'새 예약'} ${st}–${en}</div>`;}
-  const nowLine=S.day===today()?(()=>{const p=pos(new Date().toISOString());return p>0&&p<H1-H0?`<div class="now" style="top:${p*34}px" aria-hidden="true"></div>`:'';})():'';
+    pending=`<div class="blk ${clash?'bad':'new'}" style="top:${pos(s)*HH}px;height:${Math.max(18,(pos(e)-pos(s))*HH-2)}px">${clash?'겹침':'새 예약'} ${st}–${en}</div>`;}
+  const nowLine=S.day===today()?(()=>{const p=pos(new Date().toISOString());return p>0&&p<H1-H0?`<div class="now" style="top:${p*HH}px" aria-hidden="true"></div>`:'';})():'';
   const times=[];for(let h=H0;h<=H1;h++)for(const m of [0,30])if(!(h===H1&&m))times.push(pad(h)+':'+pad(m));
   // 달력: 이번 달 칸 + 날짜별 예약 수
   const first=pd(S.month+'-01'),lead=first.getDay(),dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
@@ -170,8 +170,8 @@ function vBook(){
     <p class="tiny" style="margin:8px 0 0">날짜를 누르면 그날 ${esc(v.model)} 배차표가 아래에 열려요. 숫자는 그날 예약 수예요.</p></div>
   <div class="card pad" id="dayTl"><div class="row" style="margin-bottom:8px"><b>${/^[오내어]/.test(dayLabel(S.day))?dayLabel(S.day)+' ':''}${md(S.day)}(${wd(S.day)}) · ${esc(v.model)}</b><span class="tiny">${rs.length}건 예약</span></div>
     <div class="tl" style="--h:${H1-H0}">
-      ${Array.from({length:H1-H0+1},(_,i)=>`<div class="hr" style="top:${i*34}px"><span>${H0+i}</span></div>`).join('')}
-      ${rs.map(r=>{const mine=r.user_id===S.user.id;return`<button class="blk ${mine?'me':''}" style="top:${pos(r.start_at)*34+1}px;height:${Math.max(18,(pos(r.end_at)-pos(r.start_at))*34-2)}px" tabindex="-1"><b>${hm(r.start_at)}–${hm(r.end_at)} ${esc(r.user_name)}</b><br>${esc(r.purpose)}${r.status==='completed'?' · 완료':''}</button>`;}).join('')}
+      ${Array.from({length:H1-H0+1},(_,i)=>`<div class="hr" style="top:${i*HH}px"><span>${H0+i}</span></div>`).join('')}
+      ${rs.map(r=>{const mine=r.user_id===S.user.id;return`<button class="blk ${mine?'me':''}" style="top:${pos(r.start_at)*HH+1}px;height:${Math.max(18,(pos(r.end_at)-pos(r.start_at))*HH-2)}px" tabindex="-1"><b>${hm(r.start_at)}–${hm(r.end_at)} ${esc(r.user_name)}</b>${(pos(r.end_at)-pos(r.start_at))*HH<44?' · ':'<br>'}${esc(r.purpose)}${r.status==='completed'?' · 완료':''}</button>`;}).join('')}
       ${pending}${nowLine}
     </div>
     <p class="tiny" style="margin:8px 0 0">파란색은 내 예약, 남색은 다른 사람 예약이에요.</p>

@@ -57,10 +57,10 @@ nav button[aria-current=page]{color:var(--pri);font-weight:700}
 .mode{font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px;white-space:nowrap}
 .won{font-weight:700;white-space:nowrap}
 /* 배차 타임라인 */
-.tl{position:relative;margin:4px 0 2px 34px;height:calc(var(--h) * 34px);border-left:1px solid var(--line)}
+.tl{position:relative;margin:4px 0 2px 34px;height:calc(var(--h) * 56px);border-left:1px solid var(--line)}
 .tl .hr{position:absolute;left:-34px;right:0;height:0;border-top:1px dashed var(--line);font-size:11px;color:var(--mute)}
 .tl .hr span{position:absolute;top:-8px;left:0;width:28px;text-align:right}
-.tl .blk{position:absolute;left:6px;right:6px;border-radius:8px;padding:4px 8px;font-size:12px;line-height:1.35;overflow:hidden;background:var(--blk);color:#FFFFFF;border:none;text-align:left}
+.tl .blk{position:absolute;left:6px;right:6px;border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.45;overflow:hidden;background:var(--blk);color:#FFFFFF;border:none;text-align:left}
 .tl .blk.me{background:var(--pri);color:var(--priInk)}
 .tl .blk.new{left:52%;background:var(--card);border:2px dashed var(--pri);color:var(--tintInk);font-weight:700}
 .tl .blk.bad{left:52%;background:var(--redBg);border:2px dashed var(--red);color:var(--red);font-weight:700}

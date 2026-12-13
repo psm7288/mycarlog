@@ -1,13 +1,15 @@
 """가입·로그인. 관리자가 회사를 만들고, 운전자는 초대 코드로 들어온다."""
 import secrets
+from datetime import datetime, timezone
 
+from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import repositories as repo
 from app.auth import hash_password, issue_token, verify_password
-from app.exceptions import AppError
-from app.models import Organization, User
+from app.exceptions import AppError, forbidden, not_found
+from app.models import Organization, Reservation, User
 from app.schemas import AdminSignup, DriverSignup, Login
 
 _ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # 헷갈리는 0/O, 1/I 제외
@@ -51,6 +53,25 @@ def login(db: Session, data: Login) -> dict:
     if user is None or not verify_password(data.password, user.password_hash):
         raise AppError(401, "INVALID_CREDENTIALS", "이메일이나 비밀번호가 틀렸어요.")
     return {"access_token": issue_token(user), "user": user}
+
+
+def withdraw(db: Session, actor: User, target: User) -> None:
+    """탈퇴 처리(본인 탈퇴 · 관리자의 직원 삭제 공통).
+    행을 지우지 않고 deleted_at만 채운다. 앞으로 남은 예약은 취소하고, 지난 기록은 그대로 둔다."""
+    if target.org_id != actor.org_id or target.deleted_at is not None:
+        raise not_found("구성원")
+    if actor.id != target.id and actor.role != "admin":
+        raise forbidden("관리자만 다른 직원을 삭제할 수 있어요.")
+    if target.role == "admin" and repo.active_admin_count(db, target.org_id) <= 1:
+        raise AppError(409, "LAST_ADMIN", "회사에 관리자가 한 명뿐이라 탈퇴할 수 없어요.")
+    now = datetime.now(timezone.utc)
+    db.execute(
+        update(Reservation)
+        .where(Reservation.user_id == target.id, Reservation.status == "booked", Reservation.start_at > now)
+        .values(status="cancelled")
+    )
+    target.deleted_at = now
+    db.commit()
 
 
 def rotate_invite(db: Session, org_id: int) -> Organization:

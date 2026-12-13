@@ -2,7 +2,7 @@
 from datetime import date, datetime
 
 from sqlalchemy import (
-    BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text,
+    BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, String, Text,
     UniqueConstraint, func, text,
 )
 from sqlalchemy.dialects.postgresql import ExcludeConstraint
@@ -25,14 +25,21 @@ class Organization(Base):
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("role in ('admin','driver')", name="users_role_check"),)
+    """직원. 탈퇴하면 지우지 않고 deleted_at만 채운다(운행일지 등 회사 기록 보존)."""
+    __table_args__ = (
+        CheckConstraint("role in ('admin','driver')", name="users_role_check"),
+        # 이메일 중복은 탈퇴하지 않은 계정끼리만 검사 → 탈퇴 후 같은 이메일로 다시 가입 가능
+        Index("users_email_active_key", func.lower(text("email")), unique=True,
+              postgresql_where=text("deleted_at IS NULL")),
+    )
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     org_id: Mapped[int] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), index=True)
-    email: Mapped[str] = mapped_column(String(255), unique=True)
+    email: Mapped[str] = mapped_column(String(255))
     name: Mapped[str] = mapped_column(String(50))
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(10))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Vehicle(Base):

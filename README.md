@@ -33,7 +33,7 @@
 | 웹 서버 | Apache 2.4 (리버스 프록시), Let's Encrypt (certbot) |
 | 백엔드 | Python 3.12, FastAPI, SQLAlchemy 2.1, Pydantic, Alembic, PyJWT, bcrypt |
 | DB | PostgreSQL 16 (`btree_gist` 확장으로 시간 겹침 제약) |
-| 테스트 | pytest 6개 (권한, 회사 격리, 예약 충돌 409, 트랜잭션, 업무사용비율, 정비 주기) |
+| 테스트 | pytest 7개 (권한, 회사 격리, 예약 충돌 409, 트랜잭션, 업무사용비율, 정비 주기, 탈퇴) |
 | 인프라 | Azure for Students (Ubuntu 24.04 가상 머신 3대: web · was · db), DuckDNS, systemd |
 | 개발 환경 | VS Code, VirtualBox (맥 로컬 3계층 VM), GitHub, ERDCloud |
 
@@ -75,7 +75,7 @@ mycarlog/
 
 | 폴더 · 파일 | 하는 일 |
 | --- | --- |
-| `routers/` | URL과 기능 연결 (API 28개). `accounts` 계정 · `fleet` 차량 · 예약 · 운행일지 · `maintenance` 정비 · `reports` 리포트 |
+| `routers/` | URL과 기능 연결 (API 30개). `accounts` 계정 · `fleet` 차량 · 예약 · 운행일지 · `maintenance` 정비 · `reports` 리포트 |
 | `schemas/` | 요청 · 응답 형식 검사 (Pydantic) |
 | `auth/` | bcrypt 비밀번호 해시, JWT 발급 · 확인, 관리자 전용 검사 |
 | `services/` | 업무 규칙: 예약 충돌, 운행일지 트랜잭션, 다음 정비일 계산, 업무사용비율 |

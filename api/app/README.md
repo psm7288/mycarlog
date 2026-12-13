@@ -31,7 +31,7 @@
 | `maintenance.py` | 관리 주기와 다음 정비일 계산, 예정일, 정비 기록 추가·삭제 |
 | `reports.py` | 업무사용비율, 운행기록부 CSV |
 
-## API 28개 (`routers/`)
+## API 30개 (`routers/`)
 
 | 파일 | 메서드 · 경로 | 설명 |
 | --- | --- | --- |
@@ -39,9 +39,11 @@
 | | POST `/auth/signup` | 초대 코드로 운전자 가입 |
 | | POST `/auth/login` | 토큰 발급 |
 | | GET `/auth/me` | 내 정보 |
+| | DELETE `/auth/me` | 회원 탈퇴 (본인). 관리자가 혼자면 409 `LAST_ADMIN` |
 | | GET `/org` | 회사 정보 (관리자에게만 초대 코드) |
 | | POST `/org/invite-code` | 초대 코드 재발급 (관리자) |
 | | GET `/org/members` | 구성원 목록 (관리자) |
+| | DELETE `/org/members/{id}` | 직원 삭제 (관리자). 지우지 않고 `deleted_at`만 채움, 남은 예약은 취소 |
 | `fleet.py` | GET · POST `/vehicles` | 차량 목록 · 등록(관리자) |
 | | GET · PUT `/vehicles/{id}` | 차량 조회 · 수정(관리자) |
 | | POST `/vehicles/{id}/odometer` | 주행거리 갱신 |

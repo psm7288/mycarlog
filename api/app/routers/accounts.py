@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app import repositories as repo
 from app.auth import admin_only, current_user
 from app.database import get_db
+from app.exceptions import not_found
 from app.models import Organization, User
 from app.schemas import AdminSignup, DriverSignup, Login, OrgOut, TokenOut, UserOut
 from app.services import accounts
@@ -31,6 +32,12 @@ def me(user: User = Depends(current_user)):
     return user
 
 
+@router.delete("/auth/me", status_code=204, summary="회원 탈퇴 (본인)")
+def withdraw_me(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    accounts.withdraw(db, user, user)
+    return Response(status_code=204)
+
+
 @router.get("/org", response_model=OrgOut, summary="우리 회사 (관리자에게는 초대 코드 포함)")
 def my_org(user: User = Depends(current_user), db: Session = Depends(get_db)):
     org = db.get(Organization, user.org_id)
@@ -46,3 +53,12 @@ def rotate_code(admin: User = Depends(admin_only), db: Session = Depends(get_db)
 @router.get("/org/members", response_model=list[UserOut], summary="회사 구성원 (관리자)")
 def members(admin: User = Depends(admin_only), db: Session = Depends(get_db)):
     return repo.org_members(db, admin.org_id)
+
+
+@router.delete("/org/members/{user_id}", status_code=204, summary="직원 삭제 (관리자)")
+def remove_member(user_id: int, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    target = db.get(User, user_id)
+    if target is None:
+        raise not_found("구성원")
+    accounts.withdraw(db, admin, target)
+    return Response(status_code=204)

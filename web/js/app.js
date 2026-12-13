@@ -123,7 +123,14 @@ function vHome(){
   <div class="sec"><h2>다가오는 배차</h2><button class="link" data-act="tab" data-t="book">+ 배차 예약</button></div>
   <div class="card">${up.length?up.slice(0,4).map(r=>{const v=vById(r.vehicle_id)||{};return`<div class="li"><div class="row"><b>${dayLabel(dayOf(r.start_at))} ${hm(r.start_at)}–${hm(r.end_at)}</b><span class="badge b3">예약됨</span></div><span class="small">${esc(v.model)} · ${esc(v.plate_no)} · ${esc(r.purpose)}</span></div>`;}).join(''):'<p class="empty">다가오는 배차가 없어요.</p>'}</div>
   <div class="sec"><h2>정비가 필요한 차량</h2><span class="tiny">${alerts.length}건</span></div>
-  <div class="card">${alerts.length?alerts.map(a=>`<button class="li" data-act="openCar" data-id="${a.v.id}"><div class="row"><b>${esc(a.g.item)}</b><span class="badge b${a.j.cls}">${a.j.label}</span></div><span class="small">${esc(a.v.model)} · ${esc(a.v.plate_no)} · ${a.j.remain}</span></button>`).join(''):'<p class="empty">지금 정비가 필요한 차량이 없어요.</p>'}</div>`;
+  <div class="card">${alerts.length?alerts.map(a=>`<button class="li" data-act="openCar" data-id="${a.v.id}"><div class="row"><b>${esc(a.g.item)}</b><span class="badge b${a.j.cls}">${a.j.label}</span></div><span class="small">${esc(a.v.model)} · ${esc(a.v.plate_no)} · ${a.j.remain}</span></button>`).join(''):'<p class="empty">지금 정비가 필요한 차량이 없어요.</p>'}</div>
+  ${vAccount()}`;
+}
+
+/* --- 내 계정 (운전자 홈 · 관리자 대시보드 맨 아래) --- */
+function vAccount(){
+  return `<div class="sec"><h2>내 계정</h2></div>
+  <div class="card pad"><div class="row"><span class="small">${esc(S.user.name)} · ${esc(S.user.email)}</span><button class="mini danger" data-act="withdraw">회원 탈퇴</button></div></div>`;
 }
 
 /* --- 관리자 대시보드 --- */
@@ -142,7 +149,8 @@ function vAdmin(){
   <div class="sec"><h2>구성원 · 초대</h2><span class="tiny">운전자 ${drivers}명</span></div>
   <div class="card pad" style="display:flex;flex-direction:column;gap:8px">
     <div class="row"><span class="small">운전자 초대 코드</span><b style="font-size:20px;letter-spacing:.08em">${esc(S.org?.invite_code||'-')}</b></div>
-    <div class="chips">${(S.d.members||[]).map(m=>`<span class="badge ${m.role==='admin'?'b3':'b2'}" style="font-size:13px">${esc(m.name)} · ${m.role==='admin'?'관리자':'운전자'}</span>`).join('')}</div></div>`;
+    <div class="cxl" style="margin-top:4px">${(S.d.members||[]).map(m=>`<div class="row"><span class="small"><b>${esc(m.name)}</b> <span class="badge ${m.role==='admin'?'b3':'b2'}">${m.role==='admin'?'관리자':'운전자'}</span> ${esc(m.email)}</span>${m.id===S.user.id?'<span class="tiny">나</span>':`<button class="mini danger" data-act="removeMember" data-id="${m.id}" data-name="${esc(m.name)}" aria-label="${esc(m.name)} 삭제">삭제</button>`}</div>`).join('')}</div></div>
+  ${vAccount()}`;
 }
 
 /* --- 배차 (타임라인) --- */
@@ -360,6 +368,16 @@ app.addEventListener('click',e=>{
     const ok=await ask(`${b.dataset.msg||'이'} 예약을 취소할까요?`,'취소한 예약은 되돌릴 수 없어요.','예약 취소','돌아가기');
     if(!ok)return;
     await api('POST',`/reservations/${b.dataset.id}/cancel`);await go(curView());flash('예약을 취소했어요.');});
+  else if(a==='removeMember')run(async()=>{
+    const ok=await ask(`${b.dataset.name}님을 삭제할까요?`,'이 직원은 더 이상 로그인할 수 없고, 앞으로 남은 예약은 취소돼요. 지난 운행 기록은 회사 기록으로 남아요.','삭제','돌아가기');
+    if(!ok)return;
+    try{await api('DELETE',`/org/members/${b.dataset.id}`);}catch(e){if(e instanceof ApiError){flash(e.message);return;}throw e;}
+    await go('admin');flash(`${b.dataset.name}님을 삭제했어요.`);});
+  else if(a==='withdraw')run(async()=>{
+    const ok=await ask('회원 탈퇴할까요?','탈퇴하면 이 계정으로 다시 로그인할 수 없고, 앞으로 남은 예약은 취소돼요. 지난 운행 기록은 회사 기록으로 남아요.','탈퇴','돌아가기');
+    if(!ok)return;
+    try{await api('DELETE','/auth/me');}catch(e){if(e instanceof ApiError){flash(e.message);return;}throw e;}
+    logout('탈퇴했어요. 이용해 주셔서 감사해요.');});
   else if(a==='openCar'){S.form={};run(()=>go('vehicle',{vid:+b.dataset.id,back:S.tab}));}
   else if(a==='tripFor'){const id=+b.dataset.id;run(async()=>{await go('trip',{back:S.tab});const r=S.d.mine.find(x=>x.id===id);const v=vById(r.vehicle_id);S.form={reservation_id:id,start_km:String(v.odometer_km),end_km:'',purpose_type:/퇴근|출근/.test(r.purpose)?'commute':'business',destination:''};render();});}
   else if(a==='pickRes'){const r=S.d.mine.find(x=>x.id===+b.dataset.id),v=vById(r.vehicle_id);S.form={...S.form,reservation_id:r.id,start_km:String(v.odometer_km)};render();}

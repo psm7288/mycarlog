@@ -44,8 +44,8 @@ def current_user(
     except jwt.PyJWTError:
         raise AppError(401, "UNAUTHORIZED", "토큰이 올바르지 않아요.")
     user = db.get(User, int(payload["sub"]))
-    if user is None:
-        raise AppError(401, "UNAUTHORIZED", "사용자를 찾을 수 없어요.")
+    if user is None or user.deleted_at is not None:
+        raise AppError(401, "UNAUTHORIZED", "탈퇴했거나 삭제된 계정이에요.")
     return user
 
 

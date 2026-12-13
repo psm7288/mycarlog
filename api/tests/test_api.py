@@ -158,3 +158,35 @@ def test_maintenance_cycle(client, world):
     assert client.delete(f"/records/{rid}", headers=adm).status_code == 204
     # 다른 회사는 이 관리 주기에 접근 불가
     assert client.put(f"/goals/{gid}/plan", headers=H(world["other"]), json={"planned_on": None}).status_code == 404
+
+
+def test_withdraw_and_remove_member(client, world):
+    vid, adm = world["vid"], H(world["admin"])
+    me = lambda tok: client.get("/auth/me", headers=H(tok)).json()  # noqa: E731
+    admin_id, d1_id, d2_id = me(world["admin"])["id"], me(world["d1"])["id"], me(world["d2"])["id"]
+    future = client.post("/reservations", headers=H(world["d2"]), json={
+        "vehicle_id": vid, "start_at": "2030-01-05T09:00:00+09:00", "end_at": "2030-01-05T10:00:00+09:00", "purpose": "미래 예약"})
+    assert future.status_code == 201, future.text
+    # 운전자는 다른 사람을 삭제할 수 없고, 관리자가 혼자면 본인 탈퇴 불가, 다른 회사 직원은 못 건드림
+    assert client.delete(f"/org/members/{admin_id}", headers=H(world["d2"])).status_code == 403
+    r = client.delete("/auth/me", headers=adm)
+    assert r.status_code == 409 and r.json()["code"] == "LAST_ADMIN"
+    assert client.delete(f"/org/members/{d2_id}", headers=H(world["other"])).status_code == 404
+    # 본인 탈퇴: 토큰과 로그인이 막히고, 앞으로의 예약은 취소됨
+    assert client.delete("/auth/me", headers=H(world["d2"])).status_code == 204
+    assert client.get("/auth/me", headers=H(world["d2"])).status_code == 401
+    assert client.post("/auth/login", json={"email": "d2@uc.kr", "password": "pass1234"}).status_code == 401
+    rs = client.get(f"/vehicles/{vid}/reservations?start=2030-01-05T00:00:00%2B09:00&end=2030-01-06T00:00:00%2B09:00", headers=adm).json()
+    assert all(x["id"] != future.json()["id"] for x in rs)
+    # 같은 이메일로 다시 가입 가능
+    code = client.get("/org", headers=adm).json()["invite_code"]
+    again = client.post("/auth/signup", json={"invite_code": code, "name": "최명찬", "email": "d2@uc.kr", "password": "pass1234"})
+    assert again.status_code == 201, again.text
+    # 관리자의 직원 삭제: 지난 예약 · 운행 기록은 남고 이름에 (탈퇴) 표시
+    assert client.delete(f"/org/members/{d1_id}", headers=adm).status_code == 204
+    assert client.delete(f"/org/members/{d1_id}", headers=adm).status_code == 404
+    past = client.get(f"/vehicles/{vid}/reservations?start=2026-12-10T00:00:00%2B09:00&end=2026-12-11T00:00:00%2B09:00", headers=adm).json()
+    names_past = {x["user_name"] for x in past}
+    assert "이선협 (탈퇴)" in names_past and "이선협" not in names_past
+    names = sorted(m["name"] for m in client.get("/org/members", headers=adm).json())
+    assert names == ["박수민", "최명찬"]

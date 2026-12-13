@@ -9,6 +9,9 @@ from app.models import (
     MaintenanceGoal, MaintenanceRecord, Organization, Reservation, TripLog, User, Vehicle,
 )
 
+# 기록에 보여 줄 이름: 탈퇴한 직원은 "이름 (탈퇴)"
+_NAME = case((User.deleted_at.is_(None), User.name), else_=User.name + " (탈퇴)").label("name")
+
 
 def org_vehicle(db: Session, org_id: int, vehicle_id: int) -> Vehicle | None:
     return db.scalar(select(Vehicle).where(Vehicle.id == vehicle_id, Vehicle.org_id == org_id))
@@ -23,16 +26,22 @@ def org_by_code(db: Session, code: str) -> Organization | None:
 
 
 def user_by_email(db: Session, email: str) -> User | None:
-    return db.scalar(select(User).where(func.lower(User.email) == email.lower()))
+    return db.scalar(select(User).where(func.lower(User.email) == email.lower(), User.deleted_at.is_(None)))
 
 
 def org_members(db: Session, org_id: int) -> list[User]:
-    return list(db.scalars(select(User).where(User.org_id == org_id).order_by(User.role, User.name)))
+    return list(db.scalars(
+        select(User).where(User.org_id == org_id, User.deleted_at.is_(None)).order_by(User.role, User.name)))
+
+
+def active_admin_count(db: Session, org_id: int) -> int:
+    return db.scalar(select(func.count()).select_from(User).where(
+        User.org_id == org_id, User.role == "admin", User.deleted_at.is_(None))) or 0
 
 
 def reservations_for_vehicle(db: Session, vehicle_id: int, start: datetime | None, end: datetime | None):
     q = (
-        select(Reservation, User.name)
+        select(Reservation, _NAME)
         .join(User, User.id == Reservation.user_id)
         .where(Reservation.vehicle_id == vehicle_id, Reservation.status != "cancelled")
     )
@@ -45,7 +54,7 @@ def reservations_for_vehicle(db: Session, vehicle_id: int, start: datetime | Non
 
 def reservations_for_user(db: Session, user_id: int):
     q = (
-        select(Reservation, User.name)
+        select(Reservation, _NAME)
         .join(User, User.id == Reservation.user_id)
         .where(Reservation.user_id == user_id)
         .order_by(Reservation.start_at.desc())
@@ -55,7 +64,7 @@ def reservations_for_user(db: Session, user_id: int):
 
 def trips_for_vehicle(db: Session, vehicle_id: int, start: date, end: date):
     q = (
-        select(TripLog, User.name)
+        select(TripLog, _NAME)
         .join(User, User.id == TripLog.user_id)
         .where(TripLog.vehicle_id == vehicle_id, TripLog.trip_date >= start, TripLog.trip_date < end)
         .order_by(TripLog.trip_date, TripLog.start_km)
@@ -80,7 +89,7 @@ def goals_for_vehicle(db: Session, vehicle_id: int) -> list[MaintenanceGoal]:
 
 def records_for_vehicle(db: Session, vehicle_id: int):
     q = (
-        select(MaintenanceRecord, User.name)
+        select(MaintenanceRecord, _NAME)
         .outerjoin(User, User.id == MaintenanceRecord.created_by)
         .where(MaintenanceRecord.vehicle_id == vehicle_id)
         .order_by(MaintenanceRecord.serviced_on.desc(), MaintenanceRecord.id.desc())

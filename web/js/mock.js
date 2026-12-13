@@ -34,7 +34,11 @@ const Mock=(()=>{
                  {id:id(),vehicle_id:3,item:'엔진오일 교체',interval_months:12,interval_km:10000,planned_on:null,base_serviced_on:addM(t,-11),base_odometer_km:15000,is_active:true});
   }
   seed();
-  const uname=uid=>(D.users.find(u=>u.id===uid)||{}).name;
+  const uname=uid=>{const x=D.users.find(u=>u.id===uid)||{};return x.deleted?x.name+' (탈퇴)':x.name;};
+  const live=u=>!u.deleted;
+  function withdraw(actor,t){if(!t||t.org_id!==actor.org_id||t.deleted)E(404,'NOT_FOUND','구성원을(를) 찾을 수 없어요.');if(actor.id!==t.id)admin(actor);
+    if(t.role==='admin'&&D.users.filter(z=>z.org_id===t.org_id&&z.role==='admin'&&live(z)).length<=1)E(409,'LAST_ADMIN','회사에 관리자가 한 명뿐이라 탈퇴할 수 없어요.');
+    const now=Date.now();D.reservations.forEach(r=>{if(r.user_id===t.id&&r.status==='booked'&&new Date(r.start_at)>now)r.status='cancelled';});t.deleted=true;return null;}
   const pub=u=>({id:u.id,org_id:u.org_id,email:u.email,name:u.name,role:u.role});
   const tok=u=>({access_token:'demo.'+u.id,token_type:'bearer',user:pub(u)});
   const veh=(u,vid)=>{const v=D.vehicles.find(x=>x.id===+vid&&x.org_id===u.org_id);if(!v)E(404,'NOT_FOUND','차량을(를) 찾을 수 없어요.');return v;};
@@ -44,12 +48,14 @@ const Mock=(()=>{
   const resOut=r=>({...r,user_name:uname(r.user_id)});
   const tripOut=t=>({...t,distance_km:t.end_km-t.start_km,user_name:uname(t.user_id)});
   const routes=[
-    ['POST',/^\/auth\/login$/,(u,b)=>{const x=D.users.find(z=>z.email===String(b.email).toLowerCase());if(!x||x.pw!==b.password)E(401,'INVALID_CREDENTIALS','이메일이나 비밀번호가 틀렸어요.');return tok(x);},true],
-    ['POST',/^\/auth\/admin-signup$/,(u,b)=>{if(D.users.some(z=>z.email===b.email.toLowerCase()))E(409,'EMAIL_TAKEN','이미 가입된 이메일이에요.');const o={id:id(),name:b.org_name,invite_code:Math.random().toString(36).slice(2,10).toUpperCase()};D.orgs.push(o);const x={id:id(),org_id:o.id,email:b.email.toLowerCase(),name:b.name,pw:b.password,role:'admin'};D.users.push(x);return tok(x);},true],
-    ['POST',/^\/auth\/signup$/,(u,b)=>{const o=D.orgs.find(z=>z.invite_code===String(b.invite_code).toUpperCase());if(!o)E(404,'INVITE_NOT_FOUND','초대 코드가 올바르지 않아요.');if(D.users.some(z=>z.email===b.email.toLowerCase()))E(409,'EMAIL_TAKEN','이미 가입된 이메일이에요.');const x={id:id(),org_id:o.id,email:b.email.toLowerCase(),name:b.name,pw:b.password,role:'driver'};D.users.push(x);return tok(x);},true],
+    ['POST',/^\/auth\/login$/,(u,b)=>{const x=D.users.find(z=>live(z)&&z.email===String(b.email).toLowerCase());if(!x||x.pw!==b.password)E(401,'INVALID_CREDENTIALS','이메일이나 비밀번호가 틀렸어요.');return tok(x);},true],
+    ['POST',/^\/auth\/admin-signup$/,(u,b)=>{if(D.users.some(z=>live(z)&&z.email===b.email.toLowerCase()))E(409,'EMAIL_TAKEN','이미 가입된 이메일이에요.');const o={id:id(),name:b.org_name,invite_code:Math.random().toString(36).slice(2,10).toUpperCase()};D.orgs.push(o);const x={id:id(),org_id:o.id,email:b.email.toLowerCase(),name:b.name,pw:b.password,role:'admin'};D.users.push(x);return tok(x);},true],
+    ['POST',/^\/auth\/signup$/,(u,b)=>{const o=D.orgs.find(z=>z.invite_code===String(b.invite_code).toUpperCase());if(!o)E(404,'INVITE_NOT_FOUND','초대 코드가 올바르지 않아요.');if(D.users.some(z=>live(z)&&z.email===b.email.toLowerCase()))E(409,'EMAIL_TAKEN','이미 가입된 이메일이에요.');const x={id:id(),org_id:o.id,email:b.email.toLowerCase(),name:b.name,pw:b.password,role:'driver'};D.users.push(x);return tok(x);},true],
     ['GET',/^\/auth\/me$/,u=>pub(u)],
     ['GET',/^\/org$/,u=>{const o=D.orgs.find(z=>z.id===u.org_id);return{id:o.id,name:o.name,invite_code:u.role==='admin'?o.invite_code:null};}],
-    ['GET',/^\/org\/members$/,u=>{admin(u);return D.users.filter(z=>z.org_id===u.org_id).map(pub);}],
+    ['GET',/^\/org\/members$/,u=>{admin(u);return D.users.filter(z=>z.org_id===u.org_id&&live(z)).map(pub);}],
+    ['DELETE',/^\/auth\/me$/,u=>withdraw(u,u)],
+    ['DELETE',/^\/org\/members\/(\d+)$/,(u,b,m)=>{admin(u);return withdraw(u,D.users.find(z=>z.id===+m[1]));}],
     ['GET',/^\/vehicles$/,u=>D.vehicles.filter(v=>v.org_id===u.org_id).sort((a,b)=>a.plate_no.localeCompare(b.plate_no))],
     ['POST',/^\/vehicles$/,(u,b)=>{admin(u);if(D.vehicles.some(v=>v.org_id===u.org_id&&v.plate_no===b.plate_no.trim()))E(409,'PLATE_TAKEN','이미 등록된 차량 번호예요.');const v={id:id(),org_id:u.org_id,plate_no:b.plate_no.trim(),model:b.model,odometer_km:+b.odometer_km,odometer_updated_at:new Date().toISOString(),is_active:true};D.vehicles.push(v);return v;}],
     ['GET',/^\/vehicles\/(\d+)$/,(u,b,m)=>veh(u,m[1])],
@@ -82,7 +88,7 @@ const Mock=(()=>{
   function call(method,path,body,token){
     const [p,qs]=path.split('?');const q=Object.fromEntries(new URLSearchParams(qs||''));
     for(const [mth,re,fn,open] of routes){const m=p.match(re);if(m&&mth===method){
-      let u=null;if(!open){const uid=token&&+String(token).replace('demo.','');u=D.users.find(x=>x.id===uid);if(!u)E(401,'UNAUTHORIZED','로그인이 필요해요.');}
+      let u=null;if(!open){const uid=token&&+String(token).replace('demo.','');u=D.users.find(x=>x.id===uid&&!x.deleted);if(!u)E(401,'UNAUTHORIZED','로그인이 필요해요.');}
       return JSON.parse(JSON.stringify(fn(u,body||{},m,q)));}}
     E(404,'NOT_FOUND','없는 주소예요.');
   }

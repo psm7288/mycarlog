@@ -154,17 +154,23 @@ function vAdmin(){
 }
 
 /* --- 배차 (타임라인) --- */
-const H0=7,H1=21;
 function vBook(){
   const vs=S.d.vehicles||[],v=vById(S.vid)||vs[0];if(!v)return'<p class="empty">등록된 차량이 없어요.</p>';
   const rs=(S.d.monthRes||[]).filter(r=>dayOf(r.start_at)===S.day);const f=S.form;
   const st=f.start||'',en=f.end||'';
+  // 배차표 범위: 기본 7–21시, 그날 예약 · 고른 시각 · 지금 시각이 밖에 있으면 그만큼 넓힘
+  const hrOf=iso=>Math.max(0,Math.min(24,(new Date(iso)-pd(S.day))/3600000));
+  let lo=7,hi=21;const fit=(a,b)=>{lo=Math.min(lo,Math.floor(a));hi=Math.max(hi,Math.ceil(b));};
+  rs.forEach(r=>fit(hrOf(r.start_at),hrOf(r.end_at)));
+  if(st)fit(+st.slice(0,2),+st.slice(0,2));if(en)fit(+en.slice(0,2),+en.slice(0,2)+(en.endsWith('30')?1:0));
+  if(S.day===today()){const h=new Date().getHours();fit(h,h+1);}
+  const H0=lo,H1=Math.min(24,hi);
   const pos=iso=>{const d=new Date(iso);const base=pd(S.day);return Math.max(0,Math.min(H1-H0,(d-base)/3600000-H0));};
   const HH=56;let pending='';
   if(st&&en&&en>st){const s=at(S.day,st),e=at(S.day,en);const clash=rs.some(r=>new Date(r.start_at)<new Date(e)&&new Date(s)<new Date(r.end_at));
     pending=`<div class="blk ${clash?'bad':'new'}" style="top:${pos(s)*HH}px;height:${Math.max(18,(pos(e)-pos(s))*HH-2)}px">${clash?'겹침':'새 예약'} ${st}–${en}</div>`;}
   const nowLine=S.day===today()?(()=>{const p=pos(new Date().toISOString());return p>0&&p<H1-H0?`<div class="now" style="top:${p*HH}px" aria-hidden="true"></div>`:'';})():'';
-  const times=[];for(let h=H0;h<=H1;h++)for(const m of [0,30])if(!(h===H1&&m))times.push(pad(h)+':'+pad(m));
+  const times=[];for(let h=0;h<24;h++)for(const m of [0,30])times.push(pad(h)+':'+pad(m));
   // 달력: 이번 달 칸 + 날짜별 예약 수
   const first=pd(S.month+'-01'),lead=first.getDay(),dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
   const cnt={};(S.d.monthRes||[]).forEach(r=>{const k=dayOf(r.start_at);cnt[k]=(cnt[k]||0)+1;});
